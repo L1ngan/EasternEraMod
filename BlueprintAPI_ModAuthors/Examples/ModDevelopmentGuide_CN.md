@@ -401,6 +401,12 @@ end
 | `SetCharacterEditorCameraHeight(Height)` | 相机相对默认机位的高度偏移（厘米）；返回 bool |
 | `ResetCharacterEditorCamera()` | 相机回到打开时的默认机位；返回 bool |
 | `GetCharacterEditorCameraDefaultDistance()` | 默认距离，用来按比例缩放；不可用时为 0 |
+| `GetCharacterEditorCamera()` | → `ok, distance, height, yaw, pitch`：当前机位，口径和上面几个 Set 一致（距离厘米；高度是相对默认机位的偏移；水平角、俯仰角是相对默认机位的角度）。读的是相机的实际状态，别的界面或 Mod 改过也能读到；不在摄影棚时 `ok` 为 false。2026-12 新增（测试中） |
+| `GetCharacterEditorCameraPitchRange()` | → `ok, minPitch, maxPitch`：`SetCharacterEditorCameraOrbit` 的 `Pitch` 实际能到的范围（总俯仰 ±89 度换算到相对默认机位）。距离只限制 ≥0、高度不限制，游戏没有别的隐藏上下限。2026-12 新增（测试中） |
+| `GetCharacterEditorExpressions()` | → 表情 ID 数组（表情表的行，目前有 `Smile`、`Shy`、`Angry`、`Sad`、`Surprise`、`CloseEyes`）；不在摄影棚时为空。2026-12 新增（测试中） |
+| `CanPlayCharacterEditorExpressions()` | 替身当前的头能不能做表情（头上要有眨眼和表情用的形变，目前只有 `woman_head2` 这颗头有，其余头为 false，按钮置灰即可；角色用的头见 `GetCharacterHeadId`） |
+| `PlayCharacterEditorExpression(ExpressionId)` | 在替身上播一个表情，按表情表里的淡入、保持、淡出节奏，保持时间到了自动回到中性；表情不存在或头不支持时返回 false |
+| `StopCharacterEditorExpression()` | 替身的表情淡出回到中性；返回 bool |
 
 - 界面类必须继承 `CommonActivatableWidget`，鼠标和 Esc 的设置同 [4.7](#47-界面与按钮)。原来的 `OpenCharacterEditorMap()` 不变，宗门时装按钮照旧打开原界面。
 - 返回 false 的情况：界面类为空；换装地图正被占用（宗门时装界面开着，或上一次还没关完）；不在普通地点里（正在切换地点，或玩家正操控别的角色，如城市访问、比武）；传了 Guid 但不是玩家势力当前在场的人类弟子。
@@ -428,6 +434,8 @@ end
   - 转替身：相机和灯光都不动，像真的转台。用 `GetCharacterEditorPreviewCharacter()` 取得替身，用实时计时器逐帧调 `K2_SetActorRotation(UE.FRotator(0, yaw, 0), false)`。转替身期间照样可以调镜头接口：机位始终按进棚时替身的朝向算，不会跳到替身当前的正面。`ResetCharacterEditorCamera` 不复位替身朝向，需要复位时，进棚时用 `K2_GetActorRotation()` 记下原朝向，再写回去。
 - 灯光与宗门时装界面一致：进棚时关掉场景里所有开着的后期体积（换装地图自带的那个会把画面压暗、四角压黑），关图时恢复。要加自己的后期体积，请在进棚之后再加。
 - 这几个相机接口只在摄影棚里可用；换成自己的相机（`SetViewTargetWithBlend`）后它们不再影响画面。
+- 机位存取（"全身""面部"这类预设机位）请自己做：用 `GetCharacterEditorCamera` 读出四个值，存进 Mod 数据（见 [4.12](#412-mod-自己的数据跨存档) 的 `SetModData`），恢复时依次调距离、高度、环绕三个 Set。插件自带的 `CameraStudio` 的 `MinCameraDistance` / `MaxCameraDistance` 是它自己的弹簧臂偏移量，和这里的距离不是一个量纲，不要套用。
+- 表情只作用于替身，不改弟子、不进存档；游戏暂停中照常播放。替身挂上表情组件后会自然眨眼。
 - 目标弟子在加载期间离场，或预览角色异常时，按普通覆盖模式打开（`GetCharacterEditorPreviewCharacter()` 为 nil）。
 
 ```lua
@@ -519,6 +527,9 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 | `SetCharacterShapeParam(Character, ParamId, Value)` | 调一个滑条，数值按滑条范围钳制；返回 bool |
 | `GetCharacterColorParams(Character)` | → 可调颜色数组，每项有 `ID`、`DisplayName`、`Color`（`FLinearColor`）、`bHasValue`（角色档案里有没有这个颜色，没有时 `Color` 为白色） |
 | `SetCharacterColorParam(Character, ParamId, Color)` | 改一个颜色；返回 bool |
+| `GetCharacterColorParamHDR(Character, ParamId)` | → `ok, hdr`：颜色存的取色器 HDR 值（`FModHDRColor`：`H` 色相、`S` 饱和度、`V` 明度、`A` 透明度、`Intensity` 强度，与插件 `F_HDR_Color` 字段一一对应），不经线性颜色换算。2026-12 新增（测试中，下同） |
+| `SetCharacterColorParamHDR(Character, ParamId, Hdr)` | 直接写 HDR 值，和官方取色器写进去的逐位一致；返回 bool |
+| `HDRColorToLinearColor(WorldContext, Hdr)` / `LinearColorToHDRColor(WorldContext, Color)` | HDR 值与线性颜色互转，用插件自己的换算函数（和官方色块一致）。`WorldContext` 传 `self.ModInfo` 即可 |
 | `GetHairstyleSlots(WorldContext)` | → 发型槽数组，每项有 `ID`、`DisplayName`、`bAllowEmpty`；目前是 `Head`（头发）和 `Beard`（胡子，可留空）。`WorldContext` 传 `self.ModInfo` 即可 |
 | `GetCharacterHairstyles(Character, SlotId)` | → `options, currentId`：这个槽按角色当前体型可选的发型（每项 `HairstyleId`、`DisplayName`、`Icon`），以及角色当前的发型 ID |
 | `SetCharacterHairstyle(Character, SlotId, HairstyleId)` | 换发型，`HairstyleId` 取自 `GetCharacterHairstyles`；传空字符串摘掉这个槽的发型（只对允许留空的槽）；返回 bool |
@@ -571,6 +582,25 @@ UE.UModLuaLibrary.SetCharacterHairstyle(Character, "Head", options[1].HairstyleI
 | `LipsRoughness` | 唇彩光泽 | 1.5 ~ 0.35 | 皮肤材质参数 `Lips Roughness`（官方滑条从大到小） |
 
 颜色 `ParamId`：`SkinTint`（肤色）、`LipsTint`（唇色）、`TattooTint`（纹身颜色）、`Eyes_IrisHueColor`（瞳色）、`HDR_ColorPicker_Hair_Root`（发色，材质参数 `TipColor`）。
+
+- 档案里存的颜色本来就是取色器的 HDR 值。`SetCharacterColorParam` 收线性颜色，内部要换算一次，和官方色块会有细微差别；自己做取色器、要和官方逐位一致时用 `Get/SetCharacterColorParamHDR`。
+
+**Mod 包里的发型**（2026-12 新增，测试中）：
+
+Mod 包是运行时挂载的，里面的资产不在游戏自带的资产注册表里，`GetCharacterHairstyles` 按类枚举找不到你的发型数据资产。用 JSON 往发型登记表加一行，就会和官方发型一起列出来（同样按角色当前体型过滤，名称和图标读资产自己的 `DisplayName`、`Thumbnail`）：
+
+```json
+{
+  "StructName": "/Script/EastRimWorld.ModHairstyleRegistration",
+  "Rows": {
+    "MyMod_Hair_MyStyle": { "ID": "MyMod_Hair_MyStyle", "SlotId": "Head", "Hairstyle": "/Game/Mods/MyMod/Hair/CDA_Hair_MyStyle.CDA_Hair_MyStyle" }
+  }
+}
+```
+
+- `ModInfo.json` 的 `DataTableConfigs` 里 `ConfigType` 填 `CharacterHairstyles`。行名随意（Mod 内唯一），`SlotId` 填发型槽（`Head` 或 `Beard`），`Hairstyle` 填你的发型数据资产，类必须是该槽的发型类或其子类；对不上或加载不到时这一行被跳过，游戏日志里有警告。
+- 登记后 `SetCharacterHairstyle` 传列表里的 `HairstyleId`（完整资产路径）即可，不用先加载资产。
+- `SetCharacterHairstyle` 只接受列表里的发型。以前"先按路径加载资产再设"能设上，是因为加载进内存的发型会被枚举到；它没人引用时会被回收、又从列表消失，不要依赖这种做法。
 
 返回的 `Category` 为 `Body`、`Ear`、`Eyes`、`Jaw`、`Mouth`、`Nose`、`Face`、`Skin`。`Jaw_MorphTarget_Height`、`Nose_MorphTarget_Height` 的显示名都只是“高度”，要和 `Category` 一起显示；`EyeRoughness`、`LipsRoughness`、`LipsTint`、`TattooTint` 在官方界面里也没有正式名字，显示名是英文占位或空。判断请用 `ID`。
 
@@ -836,6 +866,50 @@ local ok, state, source = L.GetCharacterDecal(Character, "Huadian")
 }
 ```
 
+#### 衣件染色、长度、部件
+
+> 2026-12 新增，测试中。
+
+官方捏人和宗门时装「染色·裁剪」页的三样东西：染色槽的颜色、下摆 / 袖长的长度档、部件开关。和上面的扩展外观同一块存档：按角色存进 MOD 数据区，随存档保存，写它的 Mod 停用后回到原样，`ResetCharacterExtAppearance`、`ResetCharacterCustomization` 一并撤销。
+
+| API（`UE.UModLuaLibrary`） | 说明 |
+|---|---|
+| `GetCharacterGarments(Character)` | → 角色身上穿着、在染色表登记过的衣件数组，每项 `GarmentId`（衣件 ID，= 染色表 `CreatorGarmentDye` 的行名）、`EquipSlotId`（捏人的装备槽）、`DisplayName`、`bCanDye`、`bCanCut` |
+| `GetGarmentDyeSlots(Character, GarmentId)` | → 染色槽数组，每项 `SlotId`、`DisplayName`、`DefaultColor`、`bLocked`（染色表锁定的，不能改）、`bAvailable`（穿在身上且这个槽能换色） |
+| `GetCharacterGarmentDye(Character, GarmentId, SlotId)` | → `ok, color, source`：最终生效的颜色（线性色）和来源；衣件原色（没有任何来源）时 `ok` 为 false |
+| `SetCharacterGarmentDye(Character, GarmentId, SlotId, Color)` | 设颜色（线性色 0~1，Alpha 不起作用）；返回 bool |
+| `ClearCharacterGarmentDye(Character, GarmentId, SlotId)` | 撤掉 Mod 对这个槽的改动；返回 bool |
+| `GetGarmentLengthOptions(Character, GarmentId)` | → 长度档数组，每项 `Axis`（`UE.ECEGarmentLengthAxis.Hem` 下摆 / `Sleeve` 袖长）、`TierId`（`None` 原长；下摆 `Calf` 及小腿 / `Knee` 及膝；袖长 `Mid` 中袖 / `Short` 短袖）、`DisplayName`、`bAvailable`（这一档对这件衣服能切，不能切的置灰）；没穿这件衣服时为空 |
+| `GetCharacterGarmentLength(Character, GarmentId, Axis)` | → `ok, tierId, source`；没改过（原长）时 `ok` 为 false |
+| `SetCharacterGarmentLength(Character, GarmentId, Axis, TierId)` | 设长度档，`TierId` 传 `""` 为原长；只能设 `bAvailable` 的档；返回 bool |
+| `GetGarmentParts(Character, GarmentId)` | → 部件数组，每项 `PartId`、`DisplayName`、`bDefaultEnabled` |
+| `GetCharacterGarmentPart(Character, GarmentId, PartId)` | → `ok, enabled, source`；没改过时 `ok` 为 false，按 `bDefaultEnabled` 显示 |
+| `SetCharacterGarmentPart(Character, GarmentId, PartId, bEnabled)` | 开 / 关部件；返回 bool |
+| `ClearCharacterGarment(Character, GarmentId)` | 撤掉 Mod 对这件衣服的全部改动（染色、长度、部件）；返回 bool |
+
+```lua
+local L = UE.UModLuaLibrary
+local garments = L.GetCharacterGarments(Character)
+for i = 1, garments:Num() do
+    local g = garments[i]
+    if g.bCanDye then
+        local slots = L.GetGarmentDyeSlots(Character, g.GarmentId)
+        if slots:Num() > 0 and slots[1].bAvailable then
+            L.SetCharacterGarmentDye(Character, g.GarmentId, slots[1].SlotId, UE.FLinearColor(0.6, 0.1, 0.1, 1))
+        end
+    end
+end
+L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "Knee")
+```
+
+- 按衣件存，不按装备槽存：改的是"这件衣服"，换下来再穿上仍然生效，没穿的时候不显示。
+- 只存你设过的部分：没设过的染色槽、长度轴、部件跟随下层（宗门统一服饰定的染色和长度）。同一件衣服你设过的部分优先于宗门统一服饰。
+- 长度要穿在身上才能设（档位按身上的网格量出来）；染色、部件没穿时也能设，穿上后生效。
+- 部件只开放开关，官方部件自带的长度不开放，下层设过的保留。官方的质感预设不开放。
+- 你的衣服要在染色表 `CreatorGarmentDye` 登记过（见 4.9 末尾的"服饰染色"）才有染色槽和长度档；长度档按骨骼和网格自动算，长度表不开放加行。
+- 读接口的 `source` 同扩展外观：`Mod`、`Uniform`（宗门统一服饰）、`Self`（主角自己定的）、`None`。
+- 对摄影棚的目标弟子调这些写入接口后，替身跟着刷新。
+
 #### 新游戏捏人页的真值（参考）
 
 - `GetCharacterShapeParams` 目前按配置顺序返回 28 条，以后可能增加，请按 `ID` 匹配，不要按下标：`Body_Age`、`Body_Size`、`Ear_MorphTarget_Morph01`、`EyeRoughness`、`Eyes_MorphTarget_Depth`、`Eyes_MorphTarget_Size`、`Jaw_MorphTarget_Height`、`LipsRoughness`、`Mouth_MorphTarget_Depth`、`Nose_MorphTarget_Height`、`Face_CheekBone`、`Face_LipLower`、`Face_NoseBridge`、`Face_BrowHeight`、`Face_BrowRidge`、`Face_CheekFull`、`Face_ChinDepth`、`Face_ChinLength`、`Face_EyeCant`、`Face_EyeDistance`、`Face_EyeLid`、`Face_JawAngle`、`Face_JawWidth`、`Face_LipUpper`、`Face_MouthWidth`、`Face_NoseTipDepth`、`Face_NoseTipHeight`、`Face_NoseWidth`。
@@ -1050,6 +1124,8 @@ JSON 文件格式：
 
 - 这两张表**只能加新行**，不按上面"行名已存在 → 修改"处理；被跳过的行和原因写进 Mod 日志。
 - 游戏运行时不支持删表行：别对游戏的表调删行函数（`DataTableFunctionLibrary` 的删行在编辑器里会让游戏崩溃，发行版里没有这个函数）。
+
+发型登记表（用法见 [4.10](#410-捏脸体型脸型发型颜色) 的"Mod 包里的发型"）：`ConfigType` 填 `CharacterHairstyles`，`StructName` 填 `/Script/EastRimWorld.ModHairstyleRegistration`。官方表是空的，按上面"行名不存在 → 新增行"处理。
 
 ## 6. 沙箱限制（负面清单）
 

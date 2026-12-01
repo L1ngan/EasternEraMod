@@ -403,6 +403,12 @@ end
 | `SetCharacterEditorCameraHeight(Height)` | Camera height offset from the default shot (cm); returns bool |
 | `ResetCharacterEditorCamera()` | Returns the camera to the default shot from when the map opened; returns bool |
 | `GetCharacterEditorCameraDefaultDistance()` | The default distance, for scaling the zoom; 0 when unavailable |
+| `GetCharacterEditorCamera()` | → `ok, distance, height, yaw, pitch`: the current camera, in the same terms as the Set functions above (distance in cm; height is the offset from the default position; yaw and pitch are relative to the default angle). It reads the actual camera state, so changes made by other UIs or mods are included; `ok` is false outside the studio. New in 2026-12 (in testing) |
+| `GetCharacterEditorCameraPitchRange()` | → `ok, minPitch, maxPitch`: the `Pitch` range `SetCharacterEditorCameraOrbit` can actually reach (the ±89° total pitch limit converted to the default angle). Distance is only limited to ≥ 0 and height is not limited; there are no other hidden limits. New in 2026-12 (in testing) |
+| `GetCharacterEditorExpressions()` | → expression IDs (rows of the expression table; currently `Smile`, `Shy`, `Angry`, `Sad`, `Surprise`, `CloseEyes`); empty outside the studio. New in 2026-12 (in testing) |
+| `CanPlayCharacterEditorExpressions()` | Whether the stand-in's current head can show expressions. The head needs blink and expression morphs; currently only the `woman_head2` head has them, so it is false for all other heads (grey out the buttons). `GetCharacterHeadId` tells you which head a character uses |
+| `PlayCharacterEditorExpression(ExpressionId)` | Plays an expression on the stand-in with the blend-in / hold / blend-out from the expression table, then returns to neutral; false when the expression does not exist or the head does not support it |
+| `StopCharacterEditorExpression()` | Blends the stand-in's expression back to neutral; returns bool |
 
 - The widget class must derive from `CommonActivatableWidget`; set up mouse and Esc as in [4.7](#47-ui-widgets-and-buttons). The original `OpenCharacterEditorMap()` is unchanged, and the sect apparel button still opens the original UI.
 - Returns false when: the widget class is empty; the map is in use (the sect apparel UI is open, or the previous session has not finished closing); you are not in a normal place (a place switch is in progress, or the player is controlling another pawn, e.g. city visits or sparring); a Guid was passed but it is not a human disciple of the player's force who is currently present.
@@ -430,6 +436,8 @@ end
   - Rotate the stand-in: the camera and lights stay still, like a real turntable. Get the stand-in with `GetCharacterEditorPreviewCharacter()` and call `K2_SetActorRotation(UE.FRotator(0, yaw, 0), false)` every frame from a real-time timer. The camera functions still work while the stand-in is turned: shots are always computed from the stand-in's facing when the studio opened, so the camera does not jump to the stand-in's current front. `ResetCharacterEditorCamera` does not reset the stand-in's facing; to restore it, record `K2_GetActorRotation()` when the studio opens and write it back.
 - Lighting matches the sect apparel editor: opening the studio disables every enabled post-process volume in the scene (the map's own volume darkens the image and adds a heavy vignette), and closing the map restores them. If you add your own post-process volume, add it after the studio opens.
 - These camera functions only work in the studio; once you switch to your own camera (`SetViewTargetWithBlend`) they no longer affect the view.
+- Saving and restoring named camera presets ("full body", "face", ...) is up to the mod: read the four values with `GetCharacterEditorCamera`, store them with `SetModData` (see [4.12](#412-a-mods-own-data-shared-across-saves)), and restore them with the distance, height and orbit Set functions. `MinCameraDistance` / `MaxCameraDistance` of the plugin's own `CameraStudio` are offsets of its own spring arm and are not in the same units as the distance here.
+- Expressions only affect the stand-in; they do not change the disciple and are not saved. They play while the game is paused. With the expression component attached, the stand-in also blinks naturally.
 - If the target disciple leaves while the map is loading, or the preview character cannot be found, the map opens in plain override mode (`GetCharacterEditorPreviewCharacter()` returns nil).
 
 ```lua
@@ -521,6 +529,9 @@ The character customizer layers apparel by the **class** of the appearance asset
 | `SetCharacterShapeParam(Character, ParamId, Value)` | Sets one slider; the value is clamped to the slider range; returns bool |
 | `GetCharacterColorParams(Character)` | → array of the adjustable colors; each item has `ID`, `DisplayName`, `Color` (`FLinearColor`), `bHasValue` (whether the character's profile has this color; `Color` is white when it does not) |
 | `SetCharacterColorParam(Character, ParamId, Color)` | Sets one color; returns bool |
+| `GetCharacterColorParamHDR(Character, ParamId)` | → `ok, hdr`: the color picker's HDR value stored for this color (`FModHDRColor`: `H` hue, `S` saturation, `V` value, `A` alpha, `Intensity`, matching the plugin's `F_HDR_Color` field by field), without converting through a linear color. New in 2026-12 (in testing, same below) |
+| `SetCharacterColorParamHDR(Character, ParamId, Hdr)` | Writes the HDR value directly, bit-identical to what the official color picker writes; returns bool |
+| `HDRColorToLinearColor(WorldContext, Hdr)` / `LinearColorToHDRColor(WorldContext, Color)` | Converts between HDR values and linear colors with the plugin's own functions (same as the official swatches). Pass `self.ModInfo` as `WorldContext` |
 | `GetHairstyleSlots(WorldContext)` | → array of hairstyle slots with `ID`, `DisplayName`, `bAllowEmpty`; currently `Head` (hair) and `Beard` (may be empty). Pass `self.ModInfo` as `WorldContext` |
 | `GetCharacterHairstyles(Character, SlotId)` | → `options, currentId`: hairstyles of this slot that fit the character's current anatomy (each with `HairstyleId`, `DisplayName`, `Icon`), plus the character's current hairstyle ID |
 | `SetCharacterHairstyle(Character, SlotId, HairstyleId)` | Switches the hairstyle; `HairstyleId` comes from `GetCharacterHairstyles`; pass an empty string to remove the hairstyle of a slot that may be empty; returns bool |
@@ -567,6 +578,25 @@ Slider `ParamId`s:
 | `LipsRoughness` | Lip gloss | 1.5 to 0.35 | skin material parameter `Lips Roughness` (the official slider runs from high to low) |
 
 Color `ParamId`s: `SkinTint` (skin), `LipsTint` (lips), `TattooTint` (tattoo), `Eyes_IrisHueColor` (iris), `HDR_ColorPicker_Hair_Root` (hair, material parameter `TipColor`).
+
+- The profile already stores colors as color picker HDR values. `SetCharacterColorParam` takes a linear color and converts it once, so it can differ slightly from the official swatches; use `Get/SetCharacterColorParamHDR` when your own color picker has to match the official one exactly.
+
+**Hairstyles in a mod package** (new in 2026-12, in testing):
+
+Mod packages are mounted at runtime, so their assets are not in the game's own asset registry and `GetCharacterHairstyles` cannot find your hairstyle data assets by class. Add a row to the hairstyle registration table with JSON and it is listed together with the official hairstyles (filtered by the character's current body type the same way; the name and icon come from the asset's own `DisplayName` and `Thumbnail`):
+
+```json
+{
+  "StructName": "/Script/EastRimWorld.ModHairstyleRegistration",
+  "Rows": {
+    "MyMod_Hair_MyStyle": { "ID": "MyMod_Hair_MyStyle", "SlotId": "Head", "Hairstyle": "/Game/Mods/MyMod/Hair/CDA_Hair_MyStyle.CDA_Hair_MyStyle" }
+  }
+}
+```
+
+- In `DataTableConfigs` of `ModInfo.json`, set `ConfigType` to `CharacterHairstyles`. The row name is free (unique within your mod); `SlotId` is the hairstyle slot (`Head` or `Beard`); `Hairstyle` is your hairstyle data asset, whose class must be the slot's hairstyle class or a subclass. Rows that do not match or fail to load are skipped with a warning in the game log.
+- After registering, pass the `HairstyleId` from the list (the full asset path) to `SetCharacterHairstyle`; you do not need to load the asset first.
+- `SetCharacterHairstyle` only accepts hairstyles in the list. "Load the asset by path, then set it" used to work only because hairstyles loaded into memory are enumerated too; once nothing references the asset it is garbage-collected and disappears from the list again, so do not rely on it.
 
 `Category` values are `Body`, `Ear`, `Eyes`, `Jaw`, `Mouth`, `Nose`, `Face`, `Skin`. The display names of `Jaw_MorphTarget_Height` and `Nose_MorphTarget_Height` are just "height" and need the category next to them; `EyeRoughness`, `LipsRoughness`, `LipsTint` and `TattooTint` have no proper names in the official UI either. Match on `ID`.
 
@@ -823,6 +853,50 @@ JSON for a pattern row and an anchor row:
 }
 ```
 
+#### Garment dye, length and parts
+
+> New in 2026-12, in testing.
+
+The three things on the "Dye & Trim" page of the official character creator and sect apparel UI: the color of each dye zone, the hem / sleeve length tier, and part toggles. They are stored in the same place as the extended appearance above: per character in the mod data section, saved with the game, back to normal when the writing mod is disabled, and undone by `ResetCharacterExtAppearance` and `ResetCharacterCustomization`.
+
+| API (`UE.UModLuaLibrary`) | Description |
+|---|---|
+| `GetCharacterGarments(Character)` | → garments the character is wearing that are registered in the dye table, each with `GarmentId` (= the row name of the dye table `CreatorGarmentDye`), `EquipSlotId` (the creator's equip slot), `DisplayName`, `bCanDye`, `bCanCut` |
+| `GetGarmentDyeSlots(Character, GarmentId)` | → dye zones, each with `SlotId`, `DisplayName`, `DefaultColor`, `bLocked` (locked by the dye table, cannot be changed), `bAvailable` (worn and this zone can be recolored) |
+| `GetCharacterGarmentDye(Character, GarmentId, SlotId)` | → `ok, color, source`: the effective color (linear) and its source; `ok` is false for the garment's original color |
+| `SetCharacterGarmentDye(Character, GarmentId, SlotId, Color)` | Sets the color (linear 0–1; alpha is ignored); returns bool |
+| `ClearCharacterGarmentDye(Character, GarmentId, SlotId)` | Removes the mod's change to this zone; returns bool |
+| `GetGarmentLengthOptions(Character, GarmentId)` | → length tiers, each with `Axis` (`UE.ECEGarmentLengthAxis.Hem` / `Sleeve`), `TierId` (`None` original; hem `Calf` / `Knee`; sleeve `Mid` / `Short`), `DisplayName`, `bAvailable` (this tier can be cut on this garment; grey out the others). Empty when the garment is not worn |
+| `GetCharacterGarmentLength(Character, GarmentId, Axis)` | → `ok, tierId, source`; `ok` is false when unchanged (original length) |
+| `SetCharacterGarmentLength(Character, GarmentId, Axis, TierId)` | Sets the length tier, `""` for the original length; only tiers listed as `bAvailable`; returns bool |
+| `GetGarmentParts(Character, GarmentId)` | → parts, each with `PartId`, `DisplayName`, `bDefaultEnabled` |
+| `GetCharacterGarmentPart(Character, GarmentId, PartId)` | → `ok, enabled, source`; `ok` is false when unchanged (show `bDefaultEnabled`) |
+| `SetCharacterGarmentPart(Character, GarmentId, PartId, bEnabled)` | Turns a part on or off; returns bool |
+| `ClearCharacterGarment(Character, GarmentId)` | Removes all of the mod's changes to this garment (dye, length, parts); returns bool |
+
+```lua
+local L = UE.UModLuaLibrary
+local garments = L.GetCharacterGarments(Character)
+for i = 1, garments:Num() do
+    local g = garments[i]
+    if g.bCanDye then
+        local slots = L.GetGarmentDyeSlots(Character, g.GarmentId)
+        if slots:Num() > 0 and slots[1].bAvailable then
+            L.SetCharacterGarmentDye(Character, g.GarmentId, slots[1].SlotId, UE.FLinearColor(0.6, 0.1, 0.1, 1))
+        end
+    end
+end
+L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "Knee")
+```
+
+- Changes are stored per garment, not per equip slot: they apply to "this garment", stay when it is taken off and put on again, and do not show while it is not worn.
+- Only what you set is stored: zones, length axes and parts you did not set follow the lower layer (the dye and length set by the sect uniform). What you set on a garment takes priority over the sect uniform.
+- Length can only be set while the garment is worn (tiers are measured from the mesh on the character); dye and parts can be set while it is not worn and apply when it is put on.
+- Parts only expose the on/off toggle; the length that official parts carry is not exposed, and a lower layer's setting is kept. The official surface presets are not exposed.
+- Your garment needs a row in the dye table `CreatorGarmentDye` (see "Garment dyeing" at the end of 4.9) to have dye zones and length tiers; length tiers are computed from the skeleton and mesh, and the length table does not accept mod rows.
+- `source` in the getters is the same as for the extended appearance: `Mod`, `Uniform` (sect uniform), `Self` (set by the protagonist), `None`.
+- After calling these write functions on the studio's target disciple, the stand-in updates too.
+
 #### Ground truth of the new-game character creator (reference)
 
 - `GetCharacterShapeParams` currently returns 28 sliders in configuration order; more may be added later, so match on `ID`, not on position: `Body_Age`, `Body_Size`, `Ear_MorphTarget_Morph01`, `EyeRoughness`, `Eyes_MorphTarget_Depth`, `Eyes_MorphTarget_Size`, `Jaw_MorphTarget_Height`, `LipsRoughness`, `Mouth_MorphTarget_Depth`, `Nose_MorphTarget_Height`, `Face_CheekBone`, `Face_LipLower`, `Face_NoseBridge`, `Face_BrowHeight`, `Face_BrowRidge`, `Face_CheekFull`, `Face_ChinDepth`, `Face_ChinLength`, `Face_EyeCant`, `Face_EyeDistance`, `Face_EyeLid`, `Face_JawAngle`, `Face_JawWidth`, `Face_LipUpper`, `Face_MouthWidth`, `Face_NoseTipDepth`, `Face_NoseTipHeight`, `Face_NoseWidth`.
@@ -1037,6 +1111,8 @@ The two character-creator tables (usage in the "Extended appearance" part of [4.
 
 - These two tables **only accept new rows**; "existing row name → modify" above does not apply. Skipped rows and the reasons are written to the mod log.
 - Removing table rows at runtime is not supported: do not call row-removal functions on the game's tables (`DataTableFunctionLibrary`'s row removal crashes the game in the editor and does not exist in release builds).
+
+The hairstyle registration table (usage in "Hairstyles in a mod package" of [4.10](#410-customization-body-face-hair-colors)): `ConfigType` is `CharacterHairstyles`, `StructName` is `/Script/EastRimWorld.ModHairstyleRegistration`. The official table is empty; rows follow "row name not found → new row" above.
 
 ## 6. Sandbox restrictions (what mods cannot do)
 
