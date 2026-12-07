@@ -36,6 +36,18 @@
 #include "ModToolVersion.h"
 #include "ModConfigExporter.h"
 #include "UObject/Class.h"
+#include "UObject/UnrealType.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "Modules/ModuleManager.h"
+#include "ClothingAssetBase.h"
+#include "Engine/SkeletalMesh.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstance.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 #include "lua.hpp" // UnLua 插件 Lua 外部模块：打包前语法校验（只 load 不执行）
 
 namespace PackageModHelpers
@@ -74,6 +86,39 @@ static FString ResolveGameplayTagsIniSourcePath(
 	}
 	FPaths::NormalizeFilename(Full);
 	return Full;
+}
+
+/** 与实际打包一致：按 Content 相对路径解析 AdditionalAssets 条目并校验磁盘文件是否存在 */
+static bool ResolveAdditionalAssetFile(
+	const FString& ContentDir,
+	const FString& AdditionalAssetPath,
+	FString& OutFullAssetPath,
+	FString& OutRelativePath,
+	FString& OutExtension,
+	FString& OutPackageName)
+{
+	OutFullAssetPath.Reset();
+	OutRelativePath.Reset();
+	OutExtension.Reset();
+	OutPackageName.Reset();
+	if (AdditionalAssetPath.IsEmpty())
+	{
+		return false;
+	}
+	OutFullAssetPath = ContentDir / AdditionalAssetPath;
+	FPaths::NormalizeFilename(OutFullAssetPath);
+	if (!FPlatformFileManager::Get().GetPlatformFile().FileExists(*OutFullAssetPath))
+	{
+		return false;
+	}
+	OutRelativePath = AdditionalAssetPath;
+	OutRelativePath.ReplaceCharInline(TEXT('\\'), TEXT('/'));
+	OutExtension = FPaths::GetExtension(OutFullAssetPath, true).ToLower();
+	if (OutExtension == TEXT(".uasset") || OutExtension == TEXT(".umap"))
+	{
+		FPackageName::TryConvertFilenameToLongPackageName(OutFullAssetPath, OutPackageName);
+	}
+	return true;
 }
 
 /** ModInfo Icon 可能为相对路径；旧数据常见无扩展名，需与 Save 逻辑一致尝试常见图片后缀 */
@@ -312,7 +357,7 @@ FText SPackageModWindow::GetStatusText() const
 	return FText::GetEmpty();
 }
 
-bool SPackageModWindow::ValidateModsForPackaging(TArray<FText>& OutErrors) const
+bool SPackageModWindow::ValidateModsForPackaging(TArray<FText>& OutErrors, TArray<FText>& OutWarnings) const
 {
 	// 打包前静态校验：不改任何状态，逐 Mod 收集全部问题一次性展示
 	// StructName 解析逻辑与运行时 UModSubsystem::FindRowStructByTypeName 保持一致
@@ -456,6 +501,288 @@ bool SPackageModWindow::ValidateModsForPackaging(TArray<FText>& OutErrors) const
 				OutErrors.Add(FText::Format(LOCTEXT("Validate_NoTagsIni", "[{0}] 声明了 IncludeGameplayTags 但 ini 文件不存在：{1}"), FText::FromString(ModDisplayName), FText::FromString(IniPath)));
 			}
 		}
+
+		// 布料检查：同步扫描当前 Mod 目录及 AdditionalAssets 中的额外骨骼网格，按引擎渲染规则校验材质链、LOD 重映射、未保存改动与物理资产（阻断/告警分级）
+		const FString ModPackageRoot = FString::Printf(TEXT("/Game/Mods/%s"), *ModPath);
+		FString ContentDir = FPaths::ProjectContentDir();
+		FPaths::NormalizeDirectoryName(ContentDir);
+		TSet<FString> AdditionalAssetPackages;
+		TArray<FString> AdditionalUAssetFiles;
+		TArray<FString> AdditionalUAssetPackages;
+		const TArray<TSharedPtr<FJsonValue>>* AdditionalAssetsArray = nullptr;
+		if (JsonObject->TryGetArrayField(TEXT("AdditionalAssets"), AdditionalAssetsArray) && AdditionalAssetsArray)
+		{
+			for (const TSharedPtr<FJsonValue>& AssetValue : *AdditionalAssetsArray)
+			{
+				FString RelPath;
+				if (!AssetValue.IsValid() || !AssetValue->TryGetString(RelPath) || RelPath.IsEmpty())
+				{
+					continue;
+				}
+				FString ResolvedFullPath;
+				FString ResolvedRelativePath;
+				FString ResolvedExtension;
+				FString ResolvedPackageName;
+				if (PackageModHelpers::ResolveAdditionalAssetFile(ContentDir, RelPath, ResolvedFullPath, ResolvedRelativePath, ResolvedExtension, ResolvedPackageName) && !ResolvedPackageName.IsEmpty())
+				{
+					AdditionalAssetPackages.Add(ResolvedPackageName);
+					if (ResolvedExtension == TEXT(".uasset"))
+					{
+						AdditionalUAssetFiles.AddUnique(ResolvedFullPath);
+						AdditionalUAssetPackages.AddUnique(ResolvedPackageName);
+					}
+				}
+			}
+		}
+
+		IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+		AssetRegistry.ScanPathsSynchronous({ ModPackageRoot }, true);
+		if (!AdditionalUAssetFiles.IsEmpty())
+		{
+			AssetRegistry.ScanFilesSynchronous(AdditionalUAssetFiles, true);
+		}
+		FARFilter ClothMeshFilter;
+		ClothMeshFilter.PackagePaths.Add(FName(*ModPackageRoot));
+		ClothMeshFilter.bRecursivePaths = true;
+		ClothMeshFilter.bRecursiveClasses = true;
+		ClothMeshFilter.ClassPaths.Add(USkeletalMesh::StaticClass()->GetClassPathName());
+		TArray<FAssetData> MeshAssets;
+		if (!AssetRegistry.GetAssets(ClothMeshFilter, MeshAssets))
+		{
+			OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothScanFailed", "[{0}] 扫描 Mod 目录 {1} 的骨骼网格失败，无法完成布料校验"), FText::FromString(ModDisplayName), FText::FromString(ModPackageRoot)));
+			continue;
+		}
+		TSet<FSoftObjectPath> SeenMeshPaths;
+		for (const FAssetData& AssetData : MeshAssets)
+		{
+			SeenMeshPaths.Add(AssetData.GetSoftObjectPath());
+		}
+		if (!AdditionalUAssetPackages.IsEmpty())
+		{
+			FARFilter ExtraMeshFilter;
+			for (const FString& ExtraPkgName : AdditionalUAssetPackages)
+			{
+				ExtraMeshFilter.PackageNames.Add(FName(*ExtraPkgName));
+			}
+			ExtraMeshFilter.bRecursiveClasses = true;
+			ExtraMeshFilter.ClassPaths.Add(USkeletalMesh::StaticClass()->GetClassPathName());
+			TArray<FAssetData> ExtraPkgAssets;
+			if (!AssetRegistry.GetAssets(ExtraMeshFilter, ExtraPkgAssets))
+			{
+				OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothExtraScanFailed", "[{0}] 读取 AdditionalAssets 骨骼网格的注册表信息失败，无法完成布料校验"), FText::FromString(ModDisplayName)));
+			}
+			else
+			{
+				for (const FAssetData& ExtraAssetData : ExtraPkgAssets)
+				{
+					if (!SeenMeshPaths.Contains(ExtraAssetData.GetSoftObjectPath()))
+					{
+						SeenMeshPaths.Add(ExtraAssetData.GetSoftObjectPath());
+						MeshAssets.Add(ExtraAssetData);
+					}
+				}
+			}
+		}
+		TSet<UPackage*> ReportedDirtyPackages;
+		auto CheckUnsavedPackage = [&OutErrors, &ReportedDirtyPackages, &ModDisplayName](UObject* AssetObj, const TCHAR* AssetLabel)
+		{
+			UPackage* Pkg = AssetObj ? AssetObj->GetPackage() : nullptr;
+			if (Pkg && Pkg->IsDirty() && !ReportedDirtyPackages.Contains(Pkg))
+			{
+				ReportedDirtyPackages.Add(Pkg);
+				OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothDirtyAsset", "[{0}] {1} {2} 有未保存修改；Cook 只读取磁盘文件，请先保存后再打包"), FText::FromString(ModDisplayName), FText::FromString(AssetLabel), FText::FromString(Pkg->GetName())));
+			}
+		};
+		for (const FAssetData& AssetData : MeshAssets)
+		{
+			USkeletalMesh* SkelMesh = Cast<USkeletalMesh>(AssetData.GetAsset());
+			if (!SkelMesh)
+			{
+				OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothMeshLoadFailed", "[{0}] 骨骼网格加载失败，无法完成布料校验：{1}"), FText::FromString(ModDisplayName), FText::FromString(AssetData.GetObjectPathString())));
+				continue;
+			}
+			const bool bHasActiveCloth = SkelMesh->HasActiveClothingAssets();
+			if (!bHasActiveCloth)
+			{
+				UPackage* MeshPkg = SkelMesh->GetPackage();
+				if (MeshPkg && MeshPkg->IsDirty())
+				{
+					TArray<FName> DiskDependencies;
+					const bool bReadDepsOk = AssetRegistry.GetDependencies(MeshPkg->GetFName(), DiskDependencies, UE::AssetRegistry::EDependencyCategory::Package);
+					bool bDiskHadClothDependency = !bReadDepsOk;
+					if (bReadDepsOk)
+					{
+						for (const FName& DepPkgName : DiskDependencies)
+						{
+							const FString DepStr = DepPkgName.ToString();
+							if (DepStr.StartsWith(TEXT("/Script/ClothingSystem")) || DepStr.StartsWith(TEXT("/Script/ChaosCloth")))
+							{
+								bDiskHadClothDependency = true;
+								break;
+							}
+						}
+					}
+					if (bDiskHadClothDependency)
+					{
+						CheckUnsavedPackage(SkelMesh, TEXT("布料骨骼网格"));
+					}
+				}
+				continue;
+			}
+			CheckUnsavedPackage(SkelMesh, TEXT("布料骨骼网格"));
+			const FSkeletalMeshModel* ImportedModel = SkelMesh->GetImportedModel();
+			const TArray<FSkeletalMaterial>& MeshMaterials = SkelMesh->GetMaterials();
+			if (ImportedModel)
+			{
+				for (int32 LodIdx = 0; LodIdx < ImportedModel->LODModels.Num(); ++LodIdx)
+				{
+					const FSkeletalMeshLODInfo* LodInfo = SkelMesh->GetLODInfo(LodIdx);
+					TSet<int32> CheckedMaterialIndices;
+					const auto& LodSections = ImportedModel->LODModels[LodIdx].Sections;
+					for (int32 SectionIndex = 0; SectionIndex < LodSections.Num(); ++SectionIndex)
+					{
+						const FSkelMeshSection& Section = LodSections[SectionIndex];
+						if (!Section.HasClothingData())
+						{
+							continue;
+						}
+						int32 UseMaterialIndex = Section.MaterialIndex;
+						if (LodInfo && LodInfo->LODMaterialMap.IsValidIndex(SectionIndex) && SkelMesh->IsValidMaterialIndex(LodInfo->LODMaterialMap[SectionIndex]))
+						{
+							UseMaterialIndex = LodInfo->LODMaterialMap[SectionIndex];
+						}
+						if (CheckedMaterialIndices.Contains(UseMaterialIndex))
+						{
+							continue;
+						}
+						CheckedMaterialIndices.Add(UseMaterialIndex);
+						if (!MeshMaterials.IsValidIndex(UseMaterialIndex))
+						{
+							OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothMatIndexOutOfRange", "[{0}] 骨骼网格 {1} 的 LOD{2} 布料区段引用了越界材质槽 {3}（总材质槽数 {4}），打包前请先修复材质槽映射"), FText::FromString(ModDisplayName), FText::FromString(SkelMesh->GetName()), FText::AsNumber(LodIdx), FText::AsNumber(UseMaterialIndex), FText::AsNumber(MeshMaterials.Num())));
+							continue;
+						}
+						UMaterialInterface* MatInterface = MeshMaterials[UseMaterialIndex].MaterialInterface;
+						UMaterial* BaseMat = nullptr;
+						TSet<const UMaterialInterface*> VisitedMaterials;
+						for (UMaterialInterface* CurrMat = MatInterface; CurrMat && !VisitedMaterials.Contains(CurrMat); )
+						{
+							VisitedMaterials.Add(CurrMat);
+							if (UMaterial* AsBaseMat = Cast<UMaterial>(CurrMat))
+							{
+								CheckUnsavedPackage(AsBaseMat, TEXT("布料母材质"));
+								BaseMat = AsBaseMat;
+								break;
+							}
+							CheckUnsavedPackage(CurrMat, TEXT("布料材质实例"));
+							if (UMaterialInstance* AsInstance = Cast<UMaterialInstance>(CurrMat))
+							{
+								CurrMat = AsInstance->Parent.Get();
+							}
+							else
+							{
+								BaseMat = CurrMat->GetMaterial();
+								CheckUnsavedPackage(BaseMat, TEXT("布料母材质"));
+								break;
+							}
+						}
+						bool bHasSkeletalUsage = false;
+						bool bHasClothingUsage = false;
+						if (BaseMat)
+						{
+							BaseMat->NeedsSetMaterialUsage_Concurrent(bHasSkeletalUsage, MATUSAGE_SkeletalMesh);
+							BaseMat->NeedsSetMaterialUsage_Concurrent(bHasClothingUsage, MATUSAGE_Clothing);
+							UPackage* BaseMatPkg = BaseMat->GetPackage();
+							if ((BaseMat->IsUsageFlagDirty(MATUSAGE_SkeletalMesh) || BaseMat->IsUsageFlagDirty(MATUSAGE_Clothing)) && BaseMatPkg && !ReportedDirtyPackages.Contains(BaseMatPkg))
+							{
+								ReportedDirtyPackages.Add(BaseMatPkg);
+								OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothMatUsageDirty", "[{0}] 布料母材质 {1} 的 SkeletalMesh / Clothing 用途标记仅在内存中自动补全且尚未保存到磁盘，请先打开并保存该材质后再打包"), FText::FromString(ModDisplayName), FText::FromString(BaseMatPkg->GetName())));
+							}
+						}
+						if (!BaseMat || !bHasSkeletalUsage || !bHasClothingUsage)
+						{
+							const FString MatName = MatInterface ? MatInterface->GetName() : TEXT("<未设置>");
+							const FString BaseMatName = BaseMat ? BaseMat->GetName() : TEXT("<无母材质>");
+							OutErrors.Add(FText::Format(LOCTEXT("Validate_ClothMatUsage", "[{0}] 骨骼网格 {1} 的 LOD{2} 布料材质槽 {3}（{4}，母材质 {5}）材质域无效或缺少 SkeletalMesh / Clothing 用途标记（Used with Skeletal Mesh / Used with Clothing），打包后进游戏会显示灰白格子"), FText::FromString(ModDisplayName), FText::FromString(SkelMesh->GetName()), FText::AsNumber(LodIdx), FText::AsNumber(UseMaterialIndex), FText::FromString(MatName), FText::FromString(BaseMatName)));
+						}
+					}
+				}
+			}
+
+			TArray<UClothingAssetBase*> InUseClothAssets;
+			SkelMesh->GetClothingAssetsInUse(InUseClothAssets);
+			for (UClothingAssetBase* ClothAsset : InUseClothAssets)
+			{
+				if (!ClothAsset)
+				{
+					continue;
+				}
+				const FObjectPropertyBase* PhysProp = FindFProperty<FObjectPropertyBase>(ClothAsset->GetClass(), TEXT("PhysicsAsset"));
+				UPhysicsAsset* PhysAsset = PhysProp ? Cast<UPhysicsAsset>(PhysProp->GetObjectPropertyValue_InContainer(ClothAsset)) : nullptr;
+				if (!PhysAsset)
+				{
+					OutWarnings.Add(FText::Format(LOCTEXT("Validate_ClothNoPhysAsset", "[{0}] 骨骼网格 {1} 的布料数据 {2} 未指定 PhysicsAsset，布料可能会穿模"), FText::FromString(ModDisplayName), FText::FromString(SkelMesh->GetName()), FText::FromString(ClothAsset->GetName())));
+					continue;
+				}
+				CheckUnsavedPackage(PhysAsset, TEXT("布料物理资产"));
+				const FString PhysPkg = PhysAsset->GetOutermost()->GetName();
+				const bool bInCurrentMod = PhysPkg.StartsWith(ModPackageRoot + TEXT("/"));
+				const bool bInAdditionalAssets = AdditionalAssetPackages.Contains(PhysPkg);
+				if (!bInCurrentMod && !bInAdditionalAssets)
+				{
+					OutWarnings.Add(FText::Format(LOCTEXT("Validate_ClothPhysAssetPath", "[{0}] 骨骼网格 {1} 的布料物理资产 {2} 不在当前 Mod 目录 {3}/ 或 AdditionalAssets 中；若不是基础游戏自带资产，打包进游戏后会缺少碰撞"), FText::FromString(ModDisplayName), FText::FromString(SkelMesh->GetName()), FText::FromString(PhysPkg), FText::FromString(ModPackageRoot)));
+				}
+				const FReferenceSkeleton& RefSkeleton = SkelMesh->GetRefSkeleton();
+				int32 ValidCollisionCount = 0;
+				for (const USkeletalBodySetup* BodySetup : PhysAsset->SkeletalBodySetups)
+				{
+					if (!BodySetup || RefSkeleton.FindBoneIndex(BodySetup->BoneName) == INDEX_NONE)
+					{
+						continue;
+					}
+					const FKAggregateGeom& AggGeom = BodySetup->AggGeom;
+					ValidCollisionCount += AggGeom.SphereElems.Num() + AggGeom.SphylElems.Num() + AggGeom.TaperedCapsuleElems.Num() + AggGeom.BoxElems.Num();
+					for (const FKConvexElem& ConvexElem : AggGeom.ConvexElems)
+					{
+						if (ConvexElem.GetChaosConvexMesh().IsValid())
+						{
+							++ValidCollisionCount;
+						}
+					}
+					for (const FKLevelSetElem& LevelSetElem : AggGeom.LevelSetElems)
+					{
+						if (LevelSetElem.GetLevelSet().IsValid())
+						{
+							++ValidCollisionCount;
+						}
+					}
+					for (const FKSkinnedLevelSetElem& SkinnedLevelSetElem : AggGeom.SkinnedLevelSetElems)
+					{
+						if (SkinnedLevelSetElem.WeightedLevelSet().IsValid())
+						{
+							++ValidCollisionCount;
+						}
+					}
+					for (const FKMLLevelSetElem& MLLevelSetElem : AggGeom.MLLevelSetElems)
+					{
+						if (MLLevelSetElem.GetMLLevelSet().IsValid())
+						{
+							++ValidCollisionCount;
+						}
+					}
+					for (const FKSkinnedTriangleMeshElem& SkinnedTriangleMeshElem : AggGeom.SkinnedTriangleMeshElems)
+					{
+						if (SkinnedTriangleMeshElem.GetSkinnedTriangleMesh().IsValid())
+						{
+							++ValidCollisionCount;
+						}
+					}
+				}
+				if (ValidCollisionCount == 0)
+				{
+					OutWarnings.Add(FText::Format(LOCTEXT("Validate_ClothNoSupportedShapes", "[{0}] 骨骼网格 {1} 的布料物理资产 {2} 不包含任何绑定到当前骨架的有效 ChaosCloth 碰撞体，布料碰撞不会生效"), FText::FromString(ModDisplayName), FText::FromString(SkelMesh->GetName()), FText::FromString(PhysAsset->GetName())));
+				}
+			}
+		}
 	}
 	return OutErrors.Num() == 0;
 }
@@ -469,7 +796,8 @@ FReply SPackageModWindow::OnPackageButtonClicked()
 
 	// 打包前一键校验：不通过则中止并弹明细（此时未改任何打包状态，可直接返回）
 	TArray<FText> ValidationErrors;
-	if (!ValidateModsForPackaging(ValidationErrors))
+	TArray<FText> ValidationWarnings;
+	if (!ValidateModsForPackaging(ValidationErrors, ValidationWarnings))
 	{
 		FString ErrorLines;
 		for (const FText& ErrorText : ValidationErrors)
@@ -478,6 +806,19 @@ FReply SPackageModWindow::OnPackageButtonClicked()
 		}
 		FMessageDialog::Open(EAppMsgType::Ok, FText::Format(LOCTEXT("ValidateFailedDialog", "打包前校验未通过（{0} 项问题），已中止打包：\n\n{1}"), FText::AsNumber(ValidationErrors.Num()), FText::FromString(ErrorLines)));
 		return FReply::Handled();
+	}
+	if (!ValidationWarnings.IsEmpty())
+	{
+		FString WarningLines;
+		for (const FText& WarningText : ValidationWarnings)
+		{
+			WarningLines += WarningText.ToString() + TEXT("\n");
+		}
+		const EAppReturnType::Type Choice = FMessageDialog::Open(EAppMsgType::YesNo, FText::Format(LOCTEXT("ValidateWarningDialog", "打包前检测到 {0} 项布料风险提示（不影响继续打包，但可能导致穿模或碰撞失效），是否继续打包？\n\n{1}"), FText::AsNumber(ValidationWarnings.Num()), FText::FromString(WarningLines)));
+		if (Choice != EAppReturnType::Yes)
+		{
+			return FReply::Handled();
+		}
 	}
 
 	// 设置打包状态
@@ -1845,24 +2186,17 @@ void SPackageModWindow::ContinuePackaging()
 		{
 			continue;
 		}
-		
-		// 构建完整路径（相对于Content目录）
-		FString FullAssetPath = ContentDir / AdditionalAssetPath;
-		FPaths::NormalizeFilename(FullAssetPath);
-		
-		// 检查文件是否存在
-		if (PlatformFile.FileExists(*FullAssetPath))
+		FString FullAssetPath;
+		FString RelativePath;
+		FString Extension;
+		FString ResolvedPackageName;
+		if (PackageModHelpers::ResolveAdditionalAssetFile(ContentDir, AdditionalAssetPath, FullAssetPath, RelativePath, Extension, ResolvedPackageName))
 		{
-			// 计算相对于Content目录的路径
-			FString RelativePath = AdditionalAssetPath;
-			RelativePath.ReplaceCharInline(TEXT('\\'), TEXT('/'));
-			
 			// 挂载路径格式：../../../EasternEra/Content/...
 			FString MountPath = FString::Printf(TEXT("../../../%s/Content/%s"), *ProjectName, *RelativePath);
 			MountPath.ReplaceCharInline(TEXT('\\'), TEXT('/'));
 			
 			// 检查是否是资产文件（需要从Cooked目录获取）
-			FString Extension = FPaths::GetExtension(FullAssetPath, true).ToLower();
 			if (Extension == TEXT(".uasset") || Extension == TEXT(".umap"))
 			{
 				// 资产文件需要从Cooked目录获取

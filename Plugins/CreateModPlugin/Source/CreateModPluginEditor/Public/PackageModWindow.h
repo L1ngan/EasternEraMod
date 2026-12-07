@@ -68,9 +68,9 @@ private:
 	// 批量打包队列
 	TArray<FString> ModPackagingQueue;
 	
-	// 打包前校验：ModInfo.json 必填字段 / Main.lua 语法 / 配置 JSON 与 StructName / 图标与 GameplayTags ini 存在性
-	// 返回 false 时 OutErrors 携带逐条问题明细（供弹窗展示）
-	bool ValidateModsForPackaging(TArray<FText>& OutErrors) const;
+	// 打包前校验：ModInfo.json 必填字段 / Main.lua 语法 / 配置 JSON 与 StructName / 图标与 GameplayTags ini 存在性 / 布料材质与物理资产检查
+	// 返回 false 时 OutErrors 携带逐条阻断级问题明细；OutWarnings 携带可确认后继续的布料提示明细
+	bool ValidateModsForPackaging(TArray<FText>& OutErrors, TArray<FText>& OutWarnings) const;
 
 	// 检查是否需要Cook（是否有任何mod包含资产文件）
 	bool CheckIfNeedCook();
