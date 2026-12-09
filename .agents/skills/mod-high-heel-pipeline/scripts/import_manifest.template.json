@@ -1,0 +1,27 @@
+{
+  "skeleton_path": "/Game/Art/Animations/Characters/Mannequins/Meshes/SK_Mannequin",
+  "report_path": "ue_import_report.json",
+  "shoes": [
+    {
+      "fbx_path": "C:/path/to/export/SK_MyShoe_Shoes_W.fbx",
+      "dest_dir": "/Game/Mods/MyModId/Meshes/MyShoe",
+      "import_materials": true,
+      "create_physics_asset": true,
+      "cda_path": "/Game/Mods/MyModId/CDA_MyShoe_W",
+      "display_name": "我的高跟鞋",
+      "RootOffset": 8.6,
+      "FootRotation": 46.0,
+      "BallRotation": 40.0,
+      "anatomies": [
+        "ERWFemaleAdult",
+        "NPCFemale01",
+        "NPCFemale02",
+        "NPCFemale03",
+        "NPCFemale04",
+        "NPCFemale05",
+        "NPCFemale06"
+      ],
+      "overwrite_anatomies": false
+    }
+  ]
+}
