@@ -519,7 +519,7 @@ The character customizer layers apparel by the **class** of the appearance asset
 
 **Garment dyeing** (added 2026-11-20). To let players use **Dye & Trim** in the character creator or sect apparel screen, register one row per mesh. In JSON, set `ConfigType` to `CreatorGarmentDye` and `StructName` to `/Script/EastRimWorld.CreatorGarmentDyeRow`. List the dyeable slots in `MaterialSlots` and assign a dye zone to each mask channel you use. To dye a whole slot one color, define only the R zone and omit `Mask`.
 
-- Existing garments need no changes. For a material instance of `M_BuLiao` or `M_Build`, set `Parent` to `BuLiao` or `Build`, respectively, and leave `DyeMaterial` empty. Keep the default `Masked` blend mode. `Opaque` also works.
+- Existing garments need no changes. For a material instance of `M_BuLiao` or `M_Build`, set `Parent` to `BuLiao` or `Build`, respectively. Leave `DyeMaterial` empty for dyeing alone. Keep the default `Masked` blend mode. `Opaque` also works.
 - **Translucent dyeing** requires both a game build and an SDK that support `Parent = Translucent`. Create an instance of `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent` in your mod and assign it to the sheer fabric slot. Set `BaseColorTexture` to your fabric texture. Its alpha multiplied by `Opacity` (default 0.5) controls opacity. Dyeing changes only RGB. Changing the blend mode of an ordinary material alone cannot enable dyeing. For older game builds, keep the original materials and configuration so your mod has no dependency on the new parent material.
 - For multiple zones, specify the mask texture in the slot's `Mask` field. RGB defines the zones. Mask alpha controls dye strength. Use white in the alpha channel for full strength.
 - Add the example below to the mesh's `MaterialSlots`, replace the slot name, and leave `DyeMaterial` empty. Translucent dye slots support a single color or separate RGB mask zones. They skip length trimming and pulling. Unlisted slots and other material families keep their existing behavior.
@@ -530,6 +530,8 @@ The character customizer layers apparel by the **class** of the appearance asset
 ```
 
 See [section 6.5 of the Sect Apparel Mod Guide](./SectApparelModGuide_CN.md) (Chinese) for fields, masks, and JSON examples.
+
+**Hem and sleeve lengths**. Assign a compatible `DyeMaterial` to each slot to use automatic tiers. Register `CreatorGarmentLengths` with `/Script/EastRimWorld.CreatorGarmentLengthRow` to customize cuts. See the [trimming guide](./GarmentLengthsModGuide_EN.md).
 
 **Garment parts** (2026-12-28). Register the mesh in `CreatorGarmentDye`, then add `CreatorGarmentParts` rows using `/Script/EastRimWorld.CreatorGarmentPartRow`. Each toggle controls one or more LOD 0 sections. You can leave `MaterialSlots` empty for visibility alone. See the [garment parts guide](./GarmentPartsModGuide_CN.md) (Chinese) for JSON and Lua examples.
 
@@ -690,11 +692,15 @@ The official "drag a point on the face" editor in the new-game character creator
 - What the current data holds: every slider affects both sides (`Side` 0, no mirror slider) and every point has `SideIndependent` false, so there is no one-side editing; each column has the same coefficients in both directions; `SafeMin` / `SafeMax` equal the full slider range. The fields are kept for finer data later.
 - The official solver works in screen space: each column is projected to the screen, the drag target is projected onto the axes this view allows, then all `Solve` columns are solved together with bounded damped least squares. Damping = 0.02 × the mean squared screen offset of the `Solve` columns; the regularization pulls sliders toward their values when the mouse was pressed. A simpler approach: move only the `Solve` slider with the largest offset along the drag direction, in proportion.
 
+#### Body tattoos
+
+Register patterns with `CreatorBodyTattoos`. Check the skin with `IsBodyTattooSupported` and list compatible defaults with `GetBodyTattooPatterns`. Manage one tattoo per character with `GetCharacterBodyTattoo`, `SetCharacterBodyTattoo` and `ClearCharacterBodyTattoo`. See the [body tattoo guide](./BodyTattooModGuide_EN.md) for texture setup, UV transforms and examples.
+
 #### Extended appearance: makeup, huadian / mianye decals, brows and lashes, irises
 
 > Added 2026-11, in testing. A complete example is in [`Examples/ExtLookExample`](ExtLookExample/README.md).
 
-Every character can carry one mod-written "extended appearance override": skin makeup layers, huadian / mianye (forehead / cheek) decals, brows, lashes and eyes (irises). It lives in the mod data area and is saved with the game.
+Every character can carry one mod-written "extended appearance override": skin makeup layers, huadian / mianye (forehead / cheek) decals, brows, lashes, eyes (irises), body tattoos and garments. It lives in the mod data area and is saved with the game.
 
 Priority is **mod > sect-branch uniform look > the character's own look**:
 - The uniform look is an official sect apparel feature; it applies once released.
@@ -907,7 +913,7 @@ L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "
 - Only what you set is stored: zones, length axes and parts you did not set follow the lower layer (the dye and length set by the sect uniform). What you set on a garment takes priority over the sect uniform.
 - Length can only be set while the garment is worn (tiers are measured from the mesh on the character); dye and parts can be set while it is not worn and apply when it is put on.
 - Parts only expose the on/off toggle; the length that official parts carry is not exposed, and a lower layer's setting is kept. The official surface presets are not exposed.
-- Register the garment in `CreatorGarmentDye` first (see “Garment dyeing” in 4.9). Length tiers also depend on the skeleton, mesh, and trimming material. The length table does not accept mod rows. Garments with only `Translucent` dye slots have no length tiers.
+- Register the garment in `CreatorGarmentDye` first (see “Garment dyeing” in 4.9). Check `bAvailable` for each tier. A garment can have `bCanCut=true` just because it has parts or original length options. Set `DyeMaterial` on each trimmable slot and optionally add a [CreatorGarmentLengths row](./GarmentLengthsModGuide_EN.md). Garments with only `Translucent` dye slots have no length tiers.
 - `source` in the getters is the same as for the extended appearance: `Mod`, `Uniform` (sect uniform), `Self` (set by the protagonist), `None`.
 - After calling these write functions on the studio's target disciple, the stand-in updates too.
 
@@ -1116,14 +1122,15 @@ JSON file format:
   - Merge mode only appends entrance groups.
   - Buildings already placed in a save keep their entrances.
 
-The two character-creator tables (usage in the "Extended appearance" part of [4.10](#410-customization-body-face-hair-colors)):
+The three character-creator tables (usage in the "Extended appearance" part of [4.10](#410-customization-body-face-hair-colors)):
 
 | ConfigType | StructName |
 |---|---|
+| `CreatorBodyTattoos` (body tattoos) | `/Script/EastRimWorld.CreatorBodyTattooRow` |
 | `CreatorFacePatterns` (huadian / mianye patterns) | `/Script/EastRimWorld.CreatorFacePatternRow` |
 | `CreatorFaceAnchors` (face anchors) | `/Script/EastRimWorld.CreatorFaceAnchorRow` |
 
-- These two tables **only accept new rows**; "existing row name → modify" above does not apply. Skipped rows and the reasons are written to the mod log.
+- These three tables **only accept new rows**; "existing row name → modify" above does not apply. Skipped rows and the reasons are written to the mod log.
 - Removing table rows at runtime is not supported: do not call row-removal functions on the game's tables (`DataTableFunctionLibrary`'s row removal crashes the game in the editor and does not exist in release builds).
 
 The hairstyle registration table (usage in "Hairstyles in a mod package" of [4.10](#410-customization-body-face-hair-colors)): `ConfigType` is `CharacterHairstyles`, `StructName` is `/Script/EastRimWorld.ModHairstyleRegistration`. The official table is empty; rows follow "row name not found → new row" above.

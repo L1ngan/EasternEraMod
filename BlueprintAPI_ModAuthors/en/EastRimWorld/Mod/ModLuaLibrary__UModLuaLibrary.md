@@ -1,5 +1,15 @@
 # `class` `UModLuaLibrary`
 
+## [Body tattoos](../../../Examples/BodyTattooModGuide_EN.md)
+
+| Blueprint access | Static function | Usage |
+|---|---|---|
+| BlueprintCallable | `bool IsBodyTattooSupported(AEastRimWorldCharacter_Human* Character)` | Check whether the current body supports the tattoo layer. |
+| BlueprintCallable | `TArray<FModBodyTattooState> GetBodyTattooPatterns(AEastRimWorldCharacter_Human* Character)` | Get compatible patterns and defaults sorted by ID. |
+| BlueprintCallable | `FModBodyTattooState GetCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character)` | Read the active record. An unset `PatternId` is `None`. |
+| BlueprintCallable | `bool SetCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character, FModBodyTattooState State)` | Set a single tattoo in a mod callback. Invalid settings or textures preserve the previous state. |
+| BlueprintCallable | `bool ClearCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character)` | Clear the body tattoo in a mod callback and preserve the rest of the appearance. |
+
 **Source header:** `EastRimWorld/Mod/ModLuaLibrary.h`
 
 ---

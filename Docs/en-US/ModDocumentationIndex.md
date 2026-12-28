@@ -7,6 +7,8 @@
 | [ModGameplayTagsConfiguration.md](./ModGameplayTagsConfiguration.md) | **Design / TA / programmers** | `IncludeGameplayTags`, `{ModId}GameplayTags.ini`, Tag Manager Source, UE restart, packaging copy |
 | [ModLuaScripting.md](./ModLuaScripting.md) | **Scripters / programmers** | `Main.lua`, **UnLua blueprint binding** (`UnLuaInterface` / `GetModuleName`), `UE.UModLuaLibrary.ModLog`, extra Lua & **`AdditionalAssets`** |
 | [ModelImportAndSkeletonMatching.md](./ModelImportAndSkeletonMatching.md) | **Art / TA / riggers** | FBX import, `USkeleton` vs mesh, **protagonist must use Mannequin skeleton**, creatures use own skeletons, retargeting & checklist |
+| [Body tattoos](../../BlueprintAPI_ModAuthors/Examples/BodyTattooModGuide_EN.md) | Character artists and scripters | Pattern registration, masks, normal maps, UV transforms and Lua |
+| [Hem and sleeve trimming](../../BlueprintAPI_ModAuthors/Examples/GarmentLengthsModGuide_EN.md) | Garment artists and scripters | Material instances, length rows, custom planes and Lua checks |
 | [ModDataTablesAndSkeletalMeshFields.md](./ModDataTablesAndSkeletalMeshFields.md) | **Design / table authors / tech design** | `FModAnimalData`, `FModBuildData`, `FModHumanData` mesh/animation fields; skeleton correspondence; table tips |
 | [ModEditorAndPackaging.md](./ModEditorAndPackaging.md) | **Release / integration** | Create Mod Plugin: create Mod, Cook, Pak, output; works with `Plugins/CreateModPlugin/README.md` |
 | [ModTesting.md](./ModTesting.md) | **Test / QA** | Export folder (`Mods/<ModId>/`), copy into game `Content\Mods`, creating `Mods` if missing |

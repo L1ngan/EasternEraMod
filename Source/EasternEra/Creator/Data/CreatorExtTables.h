@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-// SDK 精简版：只保留 Mod 往游戏表里加行要用的类型（ModInfo.json 的 ConfigType = CreatorGarmentDye / CreatorGarmentParts / CreatorFacePatterns / CreatorFaceAnchors），
+// SDK 精简版：只保留 Mod 往游戏表里加行要用的类型（ModInfo.json 的 ConfigType = CreatorGarmentDye / CreatorGarmentParts / CreatorGarmentLengths / CreatorBodyTattoos / CreatorFacePatterns / CreatorFaceAnchors），
 // 让 StructName "/Script/EastRimWorld.CreatorGarmentDyeRow" 等在 SDK 里能解析（打包校验、在编辑器里建表）。字段与游戏版逐一对应。
 
 #include "CoreMinimal.h"
@@ -12,6 +12,24 @@ class UTexture2D;
 class UMaterialInterface;
 
 // 染色母材质家族：BuLiao = M_BuLiao（棉布），Build = M_Build（麻），Cloth = M_Cloth_Char（丝）
+// 身体纹身。行名就是 PatternId。Mask 取红通道，NormalTexture 是可选切线空间法线。
+// 体型 ID 取 GetCharacterBodyTypeId，空数组不限制体型，仍要求身体材质支持纹身。
+USTRUCT(BlueprintType)
+struct EASTRIMWORLD_API FCreatorBodyTattooRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Mask;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> NormalTexture;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FName> BodyTypeIds;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor DefaultColor = FLinearColor::Black;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1")) float DefaultOpacity = 1.f;
+	// UV0 的中心偏移、宽高占比、顺时针角度。默认覆盖整张 UV。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector2D DefaultOffsetUV = FVector2D::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector2D DefaultScaleUV = FVector2D(1.0, 1.0);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float DefaultRotationDegrees = 0.f;
+};
+
 UENUM(BlueprintType)
 enum class ECEDyeParent : uint8 { BuLiao, Build, Cloth, Translucent };
 
@@ -41,7 +59,7 @@ struct EASTRIMWORLD_API FCreatorGarmentMaterialSlot
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSectLockedR = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSectLockedG = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSectLockedB = false;
-	// 官方用的预制染色材质，Mod 不填
+	// 需要裁剪时填本槽基于 M_CreatorDye_* 制作的材质实例；只染色可留空。
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UMaterialInterface> DyeMaterial;
 };
 
@@ -55,6 +73,44 @@ struct EASTRIMWORLD_API FCreatorGarmentDyeRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName EquipSlotId;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText DisplayName;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FCreatorGarmentMaterialSlot> MaterialSlots;
+};
+
+UENUM(BlueprintType)
+enum class ECEGarmentLengthKind : uint8 { Auto, None, Hem, Sleeve, HemAndSleeve };
+
+// 行名 = GarmentId（与 DT_CreatorGarmentDye 同名）。普通模式的高度和距离 <= 0 时按参考姿态自动算。
+USTRUCT(BlueprintType)
+struct EASTRIMWORLD_API FCreatorGarmentLengthRow : public FTableRowBase
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) ECEGarmentLengthKind Kind = ECEGarmentLengthKind::Auto;
+	// 下摆切口高度（参考姿态网格空间 Z，cm）：七分 / 五分。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float HemCalfZ = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float HemKneeZ = 0.f;
+	// 袖口切口（参考姿态网格空间，离身体竖轴的水平距离，cm）：中袖 / 短袖。
+	// bSleeveBaked 时含义改为：切面沿该档法线（SleeveMidDir / SleeveShortDir）到原点的距离（可为负）。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveMidDist = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveShortDist = 0.f;
+	// < 0 用 RuntimeConfig 默认。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float EdgeDarken = -1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float EdgeWidth = -1.f;
+	// 只切这些材质槽；空 = 该衣件 DT_CreatorGarmentDye 里登记的全部槽。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FName> MaterialSlots;
+	// 袖长切口逐件定制（离线按该衣件顶点与手臂骨蒙皮权重计算）：
+	// 切面垂直手臂骨段（中袖垂直小臂、短袖垂直上臂），只裁离手臂骨段不超过 Radius、且参考姿态高于 MinZ 的部分；核对过不误切衣身、不留碎块的档才给。
+	// 坐标都是参考姿态网格空间，袖长轴（x）取正侧。false = 照旧按骨骼自动算（竖切 + 手腕高度限位）。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSleeveBaked = false;
+	// 手臂骨段：肩（upperarm）→ 肘（lowerarm）→ 腕（hand）。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector SleeveArmS = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector SleeveArmE = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector SleeveArmW = FVector::ZeroVector;
+	// 每档切面法线（单位向量；零向量 = 这档切不干净，不给）、袖子范围半径（cm，<= 0 = 不限）、最低高度（cm，-100000 = 不限）。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector SleeveMidDir = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveMidRadius = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveMidMinZ = -100000.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector SleeveShortDir = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveShortRadius = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveShortMinZ = -100000.f;
 };
 
 // 服饰部件显隐（CreatorGarmentParts）：Lengths 只保留结构兼容，Mod 留空；LODIndex 固定 0。

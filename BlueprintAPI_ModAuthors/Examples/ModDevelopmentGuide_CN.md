@@ -517,7 +517,7 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 
 **服饰染色**（2026-11-20 新增）。要让玩家在捏人或宗门时装的「染色·裁剪」页调色，请为每个网格登记一行。JSON 中 `ConfigType` 填 `CreatorGarmentDye`，`StructName` 填 `/Script/EastRimWorld.CreatorGarmentDyeRow`。在 `MaterialSlots` 中列出可染槽，并指定遮罩各通道对应的可染区。整槽染同一种颜色时，只填 R 区即可，`Mask` 留空。
 
-- 原有服饰无需修改。使用 `M_BuLiao` 或 `M_Build` 的材质实例时，`Parent` 分别填 `BuLiao` 或 `Build`，`DyeMaterial` 留空。保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。
+- 原有服饰无需修改。使用 `M_BuLiao` 或 `M_Build` 的材质实例时，`Parent` 分别填 `BuLiao` 或 `Build`，只染色时 `DyeMaterial` 留空。保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。
 - **半透明染色**需要游戏和 SDK 都支持 `Parent = Translucent`。从 `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent` 为自己的 Mod 创建材质实例，赋给纱料槽。底图填入 `BaseColorTexture`。底图 Alpha 乘以 `Opacity`（默认 0.5）决定不透明度，染色只修改 RGB。仅更改普通材质的混合模式无法启用此功能。面向旧版游戏发布时，保留旧材质和原有配置，避免引用新版母材质。
 - 多个染色区需要在槽的 `Mask` 字段指定遮罩贴图。RGB 划分区域，遮罩 Alpha 控制染色强度。要全强度染色，遮罩 Alpha 保持全白。
 - 将下方示例加入该网格的 `MaterialSlots`，替换实际槽名，`DyeMaterial` 留空。半透明染色槽支持整槽和 RGB 分区，不参与长度裁剪或拉扯。未登记的槽和其他材质族保持原有行为。
@@ -528,6 +528,8 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 ```
 
 字段、遮罩和 JSON 示例见[《宗门时装 Mod 制作指南》第 6.5 节](./SectApparelModGuide_CN.md)。
+
+**衣摆和袖长裁剪**。按槽制作裁剪材质实例并登记 `DyeMaterial`，即可使用自动长度档。定制时再给 `CreatorGarmentLengths` 加同名行，行结构为 `/Script/EastRimWorld.CreatorGarmentLengthRow`。详见[衣摆与袖长裁剪指南](./GarmentLengthsModGuide_CN.md)。
 
 **服饰部件显隐**（2026-12-28）。在 `CreatorGarmentDye` 登记网格后，用 `CreatorGarmentParts` 新增开关，行结构为 `/Script/EastRimWorld.CreatorGarmentPartRow`。玩家可在「裁剪 → 部件」操作。分段要求、默认隐藏、Lua 示例见[服饰部件显隐指南](./GarmentPartsModGuide_CN.md)。
 
@@ -703,11 +705,15 @@ end
 - 当前数据的现状：所有滑条都是两侧一起改（`Side` 0、没有对侧滑条），所有点 `SideIndependent` 为 false，也就是没有单侧编辑；每列正反两个方向的系数相同；`SafeMin` / `SafeMax` 等于滑条全范围。字段先留着，以后数据会细化。
 - 官方求解在屏幕空间做：每列先投影到屏幕，拖动目标先投到这个视角允许拖的轴上，再对所有 `Solve` 列一起做带阻尼的有界最小二乘。阻尼 = 0.02 × 各 `Solve` 列屏幕位移平方的平均值，正则项把滑条拉向按下鼠标时的值。简单做法：只取沿拖动方向位移最大的那条 `Solve` 滑条，按比例调。
 
+#### 身体纹身
+
+用 `CreatorBodyTattoos` 登记图案。通过 `IsBodyTattooSupported` 检查材质，调用 `GetBodyTattooPatterns` 获取当前体型的图案和默认参数。用 `GetCharacterBodyTattoo`、`SetCharacterBodyTattoo` 和 `ClearCharacterBodyTattoo` 管理每个角色的一层纹身。贴图要求、UV 变换和示例见[身体纹身指南](./BodyTattooModGuide_CN.md)。
+
 #### 扩展外观：妆容、花钿 / 面靥、眉睫、虹膜
 
 > 2026-11 新增，测试中。完整示例见 [`Examples/ExtLookExample`](ExtLookExample/README.md)。
 
-每个角色可以有一份 Mod 写的"扩展外观覆盖"，包括皮肤妆层、花钿 / 面靥贴花、眉、睫和眼睛（虹膜）。它存在 Mod 数据区，随存档保存。
+每个角色可以有一份 Mod 写的"扩展外观覆盖"，包括皮肤妆层、花钿 / 面靥贴花、眉、睫、眼睛（虹膜）、身体纹身和衣件。它存在 Mod 数据区，随存档保存。
 
 生效优先级是 **Mod > 分堂统一妆容 > 角色自己**：
 - 分堂统一妆容是宗门时装里的官方功能，上线后生效；
@@ -893,7 +899,7 @@ local ok, state, source = L.GetCharacterDecal(Character, "Huadian")
 | `GetCharacterGarmentDye(Character, GarmentId, SlotId)` | → `ok, color, source`：最终生效的颜色（线性色）和来源；衣件原色（没有任何来源）时 `ok` 为 false |
 | `SetCharacterGarmentDye(Character, GarmentId, SlotId, Color)` | 设颜色（线性色 0~1，Alpha 不起作用）；返回 bool |
 | `ClearCharacterGarmentDye(Character, GarmentId, SlotId)` | 撤掉 Mod 对这个槽的改动；返回 bool |
-| `GetGarmentLengthOptions(Character, GarmentId)` | → 长度档数组，每项 `Axis`（`UE.ECEGarmentLengthAxis.Hem` 下摆 / `Sleeve` 袖长）、`TierId`（`None` 原长；下摆 `Calf` 及小腿 / `Knee` 及膝；袖长 `Mid` 中袖 / `Short` 短袖）、`DisplayName`、`bAvailable`（这一档对这件衣服能切，不能切的置灰）；没穿这件衣服时为空 |
+| `GetGarmentLengthOptions(Character, GarmentId)` | → 长度档数组，每项 `Axis`（`UE.ECEGarmentLengthAxis.Hem` 下摆 / `Sleeve` 袖长）、`TierId`（`None` 原长；下摆 `Calf` 七分 / `Knee` 五分；袖长 `Mid` 中袖 / `Short` 短袖）、`DisplayName`、`bAvailable`（这一档对这件衣服能切，不能切的置灰）；没穿这件衣服时为空 |
 | `GetCharacterGarmentLength(Character, GarmentId, Axis)` | → `ok, tierId, source`；没改过（原长）时 `ok` 为 false |
 | `SetCharacterGarmentLength(Character, GarmentId, Axis, TierId)` | 设长度档，`TierId` 传 `""` 为原长；只能设 `bAvailable` 的档；返回 bool |
 | `GetGarmentParts(Character, GarmentId)` | → 部件数组，每项 `PartId`、`DisplayName`、`bDefaultEnabled` |
@@ -920,7 +926,7 @@ L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "
 - 只存你设过的部分：没设过的染色槽、长度轴、部件跟随下层（宗门统一服饰定的染色和长度）。同一件衣服你设过的部分优先于宗门统一服饰。
 - 长度要穿在身上才能设（档位按身上的网格量出来）；染色、部件没穿时也能设，穿上后生效。
 - 部件只开放开关，官方部件自带的长度不开放，下层设过的保留。官方的质感预设不开放。
-- 请先在 `CreatorGarmentDye` 登记衣件（见 4.9 的「服饰染色」）。长度档还取决于骨骼、网格和裁剪材质，长度表不开放加行。仅含 `Translucent` 染色槽的衣件没有长度档。
+- 请先在 `CreatorGarmentDye` 登记衣件（见 4.9 的「服饰染色」）。`bCanCut` 表示能列出部件或长度选项，每档能否裁切请读 `bAvailable`。需要裁剪的槽须填入兼容的 `DyeMaterial`，切口位置可用 [CreatorGarmentLengths](./GarmentLengthsModGuide_CN.md) 定制。仅含 `Translucent` 染色槽的衣件没有长度档。
 - 读接口的 `source` 同扩展外观：`Mod`、`Uniform`（宗门统一服饰）、`Self`（主角自己定的）、`None`。
 - 对摄影棚的目标弟子调这些写入接口后，替身跟着刷新。
 
@@ -1129,14 +1135,15 @@ JSON 文件格式：
   - 合并模式只追加入口组；
   - 已经建在存档里的建筑，入口不会跟着变。
 
-捏人扩展的两张表（用法见 [4.10](#410-捏脸体型脸型发型颜色) 的"扩展外观"）：
+捏人扩展的三张表（用法见 [4.10](#410-捏脸体型脸型发型颜色) 的"扩展外观"）：
 
 | ConfigType | StructName |
 |---|---|
+| `CreatorBodyTattoos`（身体纹身图案） | `/Script/EastRimWorld.CreatorBodyTattooRow` |
 | `CreatorFacePatterns`（花钿 / 面靥图案） | `/Script/EastRimWorld.CreatorFacePatternRow` |
 | `CreatorFaceAnchors`（面部锚点） | `/Script/EastRimWorld.CreatorFaceAnchorRow` |
 
-- 这两张表**只能加新行**，不按上面"行名已存在 → 修改"处理；被跳过的行和原因写进 Mod 日志。
+- 这三张表**只能加新行**，不按上面"行名已存在 → 修改"处理；被跳过的行和原因写进 Mod 日志。
 - 游戏运行时不支持删表行：别对游戏的表调删行函数（`DataTableFunctionLibrary` 的删行在编辑器里会让游戏崩溃，发行版里没有这个函数）。
 
 发型登记表（用法见 [4.10](#410-捏脸体型脸型发型颜色) 的"Mod 包里的发型"）：`ConfigType` 填 `CharacterHairstyles`，`StructName` 填 `/Script/EastRimWorld.ModHairstyleRegistration`。官方表是空的，按上面"行名不存在 → 新增行"处理。

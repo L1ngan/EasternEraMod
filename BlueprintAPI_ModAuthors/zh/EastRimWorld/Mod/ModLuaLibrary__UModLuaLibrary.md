@@ -1,5 +1,15 @@
 # `class` `UModLuaLibrary`
 
+## [身体纹身](../../../Examples/BodyTattooModGuide_CN.md)
+
+| 蓝图权限 | 静态函数 | 用法 |
+|---|---|---|
+| BlueprintCallable | `bool IsBodyTattooSupported(AEastRimWorldCharacter_Human* Character)` | 检查当前身体材质是否支持纹身层。 |
+| BlueprintCallable | `TArray<FModBodyTattooState> GetBodyTattooPatterns(AEastRimWorldCharacter_Human* Character)` | 按 ID 排序，返回适用于当前体型的图案和默认参数。 |
+| BlueprintCallable | `FModBodyTattooState GetCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character)` | 读取已保存的纹身。未设置时 `PatternId` 为 `None`。 |
+| BlueprintCallable | `bool SetCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character, FModBodyTattooState State)` | 在 Mod 回调内设置一层身体纹身。参数和贴图无效时保留旧设置。 |
+| BlueprintCallable | `bool ClearCharacterBodyTattoo(AEastRimWorldCharacter_Human* Character)` | 在 Mod 回调内清除身体纹身。保留其他外观。 |
+
 **源码头文件:** `EastRimWorld/Mod/ModLuaLibrary.h`
 
 ---

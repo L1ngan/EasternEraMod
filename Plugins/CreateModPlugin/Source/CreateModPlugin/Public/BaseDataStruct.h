@@ -122,6 +122,10 @@ enum class EModConfigType : uint8
 	CharacterHairstyles,
 	//服饰部件显隐：每行一个开关，按衣件 ID 绑定 LOD 0 区段，只允许新增部件。
 	CreatorGarmentParts,
+	// 衣摆和袖长：CreatorGarmentLengthRow，行名与染色表相同，只允许新增。
+	CreatorGarmentLengths,
+	// 单层身体纹身图案，CreatorBodyTattooRow，只允许新增。
+	CreatorBodyTattoos,
 };
 
 //Mod资产类型

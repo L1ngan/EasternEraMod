@@ -15,7 +15,7 @@
 
 1. **普通布料**用 SDK 的 `Content/Art/Meshes/Actor/F_Materials/` 下的 `M_Build` 或 `M_BuLiao` 创建材质实例，`Parent` 分别填 `Build` 或 `BuLiao`。保留默认的 `Masked` 和静态开关即可。
 2. **半透明面料**用 SDK 的 `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent` 在自己的 MOD 目录创建材质实例，赋给对应槽，`Parent` 填 `Translucent`。把底图填入 `BaseColorTexture`，不透明度等于底图 Alpha 乘以 `Opacity`（默认 0.5），限制在 0～1。染色只改变 RGB。仅切换普通材质的混合模式无法启用染色。
-3. 参照下方 JSON，把行名、网格路径和槽名换成自己的。每张网格只登记一行，已发布的行名保持不变。两类槽都留空 `DyeMaterial`。半透明染色槽不参与拉扯和长度裁剪。
+3. 参照下方 JSON，把行名、网格路径和槽名换成自己的。每张网格只登记一行，已发布的行名保持不变。只染色时两类槽都留空 `DyeMaterial`。普通布料若还要[裁剪衣摆或袖长](./GarmentLengthsModGuide_CN.md)，需为相应槽填写裁剪材质实例。半透明染色槽不参与拉扯和长度裁剪。
 
 ## For mod authors
 
@@ -32,7 +32,7 @@
 
 1. **Regular fabric** uses an instance of `M_Build` or `M_BuLiao` from `Content/Art/Meshes/Actor/F_Materials/` in the SDK. Set `Parent` to `Build` or `BuLiao`, respectively. Keep the default `Masked` blend mode and static switches.
 2. **Sheer fabric** uses an instance of `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent`. Create the instance in your mod, assign it to the slot, and set `Parent` to `Translucent`. Assign your texture to `BaseColorTexture`. Its alpha multiplied by `Opacity` (default 0.5) determines opacity, clamped to 0–1. Dyeing changes only RGB. Switching the blend mode of an ordinary material alone cannot enable dyeing.
-3. Replace the example row name, mesh path, and slot names. Use one row per mesh and keep published row names unchanged. Leave `DyeMaterial` empty for both types of slots. Translucent dye slots skip pulling and length trimming.
+3. Replace the example row name, mesh path, and slot names. Use one row per mesh and keep published row names unchanged. For dyeing alone, leave `DyeMaterial` empty for both types of slots. To [trim hems or sleeves](./GarmentLengthsModGuide_EN.md) on regular fabric, set `DyeMaterial` to a compatible material instance for each affected slot. Translucent dye slots skip pulling and length trimming.
 
 ## 最小示例 · Minimal example
 

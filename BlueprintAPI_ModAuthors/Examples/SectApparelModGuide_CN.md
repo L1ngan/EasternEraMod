@@ -14,6 +14,7 @@
 - **新模型**要在 SDK 里做骨骼网格和外观资产再打 pak，见第 6 节（需要 2026-11-17 之后的 SDK）。
 - **不想手写 JSON**：四张表都能在 SDK 编辑器里建数据表填写，见第 10 节；宗门时装清单仍要 `Main.lua`。
 - **换颜色**：自带模型的衣服登记到染色表后，玩家能在捏人、宗门时装的「染色·裁剪」里自己调色，见第 6.5 节（需要 2026-11-20 之后的游戏版本）。
+- **调整衣摆和袖长**。为需要裁剪的槽登记 `DyeMaterial`。若要指定七分、五分、中袖或短袖的切口，可登记 `CreatorGarmentLengths`，见[衣摆与袖长裁剪指南](./GarmentLengthsModGuide_CN.md)。
 - **开关袖子和饰件**。登记 `CreatorGarmentParts` 后，可以分别控制左右袖、腰带或一组区段。只做显隐时染色槽可留空，见[服饰部件显隐指南](./GarmentPartsModGuide_CN.md)。
 - **做不到的**：宗门时装界面只有上衣、裤子、鞋三页；`MaterialColor` 字段不生效，不能靠它换色。
 
@@ -402,7 +403,7 @@ UE.UModEventBus.RegisterModEvent("OnNewGameStarted", function() UnlockAll() end)
 | `RefLumR` / `G` / `B` | 这个区底色的平均亮度（0~1，官方衣服多在 0.18~0.43）。染色按它换算明暗；染出来整体偏亮或偏暗就调这个数。不填是 0.5。 |
 | `DefaultR` / `G` / `B` | 这个区的默认颜色（"重置"回到的颜色），不填是白色。 |
 | `bSectLockedR` / `G` / `B` | 填 `true` 时这个区是"门派制式色"，玩家不能改。一般不填。 |
-| `DyeMaterial` | 留空。布料按 `Parent` 切换染色母材质，`Translucent` 直接在当前材质实例上调色。 |
+| `DyeMaterial` | 只染色时留空，布料由 `Parent` 选择染色母材质。要裁剪时填写本槽的裁剪材质实例路径。`Translucent` 在原实例上调色，不参与裁剪。 |
 
 **3. 材质要求**
 
