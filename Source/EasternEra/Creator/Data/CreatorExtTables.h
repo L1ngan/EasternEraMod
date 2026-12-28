@@ -13,7 +13,7 @@ class UMaterialInterface;
 
 // 染色母材质家族：BuLiao = M_BuLiao（棉布），Build = M_Build（麻），Cloth = M_Cloth_Char（丝）
 UENUM(BlueprintType)
-enum class ECEDyeParent : uint8 { BuLiao, Build, Cloth };
+enum class ECEDyeParent : uint8 { BuLiao, Build, Cloth, Translucent };
 
 // 网格上一个可染色的材质槽：遮罩红、绿、蓝三个通道各一个可染区（不给遮罩、只填 R 区 = 整槽一个区）
 USTRUCT(BlueprintType)
@@ -22,6 +22,7 @@ struct EASTRIMWORLD_API FCreatorGarmentMaterialSlot
 	GENERATED_BODY()
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName MaterialSlotName;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bDyeable = false;
+	// Translucent 直接给槽上带染色参数的半透明实例调色，DyeMaterial 留空，不参与拉扯和长度裁剪。
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) ECEDyeParent Parent = ECEDyeParent::BuLiao;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Mask;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName SlotIdR;

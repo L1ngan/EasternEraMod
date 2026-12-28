@@ -517,9 +517,15 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 
 **服饰染色**（2026-11-20 新增）。要让玩家在捏人或宗门时装的「染色·裁剪」页调色，请为每个网格登记一行。JSON 中 `ConfigType` 填 `CreatorGarmentDye`，`StructName` 填 `/Script/EastRimWorld.CreatorGarmentDyeRow`。在 `MaterialSlots` 中列出可染槽，并指定遮罩各通道对应的可染区。整槽染同一种颜色时，只填 R 区即可，`Mask` 留空。
 
-- 标准染色使用 `M_BuLiao` 或 `M_Build` 的材质实例，`Parent` 分别填 `BuLiao` 或 `Build`，`DyeMaterial` 留空。保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。
-- `Translucent`（半透明）槽不支持标准染色。衣身和纱袖分槽时，只登记可染的衣身槽，半透明纱袖保留原材质。
+- 原有服饰无需修改。使用 `M_BuLiao` 或 `M_Build` 的材质实例时，`Parent` 分别填 `BuLiao` 或 `Build`，`DyeMaterial` 留空。保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。
+- **半透明染色**需要游戏和 SDK 都支持 `Parent = Translucent`。从 `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent` 为自己的 Mod 创建材质实例，赋给纱料槽。底图填入 `BaseColorTexture`。底图 Alpha 乘以 `Opacity`（默认 0.5）决定不透明度，染色只修改 RGB。仅更改普通材质的混合模式无法启用此功能。面向旧版游戏发布时，保留旧材质和原有配置，避免引用新版母材质。
+- 多个染色区需要在槽的 `Mask` 字段指定遮罩贴图。RGB 划分区域，遮罩 Alpha 控制染色强度。要全强度染色，遮罩 Alpha 保持全白。
+- 将下方示例加入该网格的 `MaterialSlots`，替换实际槽名，`DyeMaterial` 留空。半透明染色槽支持整槽和 RGB 分区，不参与长度裁剪或拉扯。未登记的槽和其他材质族保持原有行为。
 - 普通自制丝袜可以按相同规则登记。游戏会跳过由丝袜互动组件管理的整张网格，以保留拉扯和撕裂效果。
+
+```json
+{ "MaterialSlotName": "Sheer_Lace", "bDyeable": true, "Parent": "Translucent", "SlotIdR": "Trim", "DisplayNameKeyR": "CE_Dye_Trim", "RefLumR": 0.35 }
+```
 
 字段、遮罩和 JSON 示例见[《宗门时装 Mod 制作指南》第 6.5 节](./SectApparelModGuide_CN.md)。
 
@@ -914,7 +920,7 @@ L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "
 - 只存你设过的部分：没设过的染色槽、长度轴、部件跟随下层（宗门统一服饰定的染色和长度）。同一件衣服你设过的部分优先于宗门统一服饰。
 - 长度要穿在身上才能设（档位按身上的网格量出来）；染色、部件没穿时也能设，穿上后生效。
 - 部件只开放开关，官方部件自带的长度不开放，下层设过的保留。官方的质感预设不开放。
-- 你的衣服要在染色表 `CreatorGarmentDye` 登记过（见 4.9 末尾的"服饰染色"）才有染色槽和长度档；长度档按骨骼和网格自动算，长度表不开放加行。
+- 请先在 `CreatorGarmentDye` 登记衣件（见 4.9 的「服饰染色」）。长度档还取决于骨骼、网格和裁剪材质，长度表不开放加行。仅含 `Translucent` 染色槽的衣件没有长度档。
 - 读接口的 `source` 同扩展外观：`Mod`、`Uniform`（宗门统一服饰）、`Self`（主角自己定的）、`None`。
 - 对摄影棚的目标弟子调这些写入接口后，替身跟着刷新。
 

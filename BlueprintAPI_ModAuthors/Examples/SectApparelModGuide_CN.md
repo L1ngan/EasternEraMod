@@ -395,28 +395,42 @@ UE.UModEventBus.RegisterModEvent("OnNewGameStarted", function() UnlockAll() end)
 | `MaterialSlots` | 网格上要登记的材质槽，每槽一项；没列出的槽保持原样。 |
 | `MaterialSlotName` | 网格的**材质槽名**（骨骼网格编辑器里材质槽的名字，不是材质资产名）。 |
 | `bDyeable` | 填 `true`。 |
-| `Parent` | 这个槽材质的**母材质族**：`BuLiao`（`M_BuLiao`，棉布）、`Build`（`M_Build`，麻）、`Cloth`（`M_Cloth_Char`，丝），必须和材质实例真正的父材质一致，见下面「材质要求」。 |
+| `Parent` | 按材质实例的母材质选填。棉布 `M_BuLiao` 填 `BuLiao`，麻 `M_Build` 填 `Build`，丝 `M_Cloth_Char` 填 `Cloth`，半透明染色材质 `M_GarmentDye_Translucent` 填 `Translucent`。 |
 | `Mask` | 染色遮罩贴图，见下面「遮罩」。**不填遮罩、只填 R 区时，整个槽是一个可染区**。 |
 | `SlotIdR` / `G` / `B` | 遮罩红、绿、蓝三个通道各是一个可染区的 ID，不用的通道不填。同一件衣服里 ID 相同的区共用一个颜色（两个槽的 R 区都叫 `Body`，玩家选一次色两处一起变）。 |
 | `DisplayNameKeyR` / `G` / `B` | 可染区在染色页显示的名字，用游戏已有的键：`CE_Dye_Body` 衣身、`CE_Dye_Trim` 缘边、`CE_Dye_Tie` 系带、`CE_Dye_Accent` 点缀、`CE_Dye_Lining` 内衬、`CE_Dye_Ru` 上襦、`CE_Dye_Qun` 下裙、`CE_Dye_Pao` 袍身、`CE_Dye_Ku` 裤身、`CE_Dye_KuBian` 裤边、`CE_Dye_Yuan` 领缘腰封、`CE_Dye_Tao` 绦带袖箍。 |
 | `RefLumR` / `G` / `B` | 这个区底色的平均亮度（0~1，官方衣服多在 0.18~0.43）。染色按它换算明暗；染出来整体偏亮或偏暗就调这个数。不填是 0.5。 |
 | `DefaultR` / `G` / `B` | 这个区的默认颜色（"重置"回到的颜色），不填是白色。 |
 | `bSectLockedR` / `G` / `B` | 填 `true` 时这个区是"门派制式色"，玩家不能改。一般不填。 |
-| `DyeMaterial` | 使用 SDK 标准染色时留空，游戏会按 `Parent` 选择染色母材质。 |
+| `DyeMaterial` | 留空。布料按 `Parent` 切换染色母材质，`Translucent` 直接在当前材质实例上调色。 |
 
 **3. 材质要求**
 
-- 槽上必须是**材质实例**，不能直接用材质。
-- 材质实例的父材质（隔几层也行）必须是 `Parent` 写的那个官方母材质。`M_BuLiao`、`M_Build` 在 SDK 的 `Content/Art/Meshes/Actor/F_Materials/` 下，用它们新建材质实例、换上自己的贴图即可；`M_Cloth_Char` 目前 SDK 里没有。
-  - 原因：染色时游戏把这个槽换成同一族的染色母材质，按**参数名**把你材质实例里的贴图和数值抄过去；父材质不是这几个，参数名对不上，染完贴图会丢。
-  - 材质实例里**不要改静态开关**，染色时静态开关回到母材质的默认值。
-- 建议保留 `M_BuLiao`、`M_Build` 默认的 **`Masked`（遮罩）** 混合模式。标准染色也支持 `Opaque`（不透明），无需把 `Masked` 改成 `Opaque`。
-- 标准染色不支持 **`Translucent`（半透明）槽**。比如衣身用 `Masked`、纱袖用 `Translucent`，只把衣身槽写入 `MaterialSlots`，纱袖保留原材质。若两者共用一个半透明槽，要单独染衣身，需先把衣身拆到兼容的材质槽。
-- **普通自制丝袜可以按上述规则登记。** 游戏会跳过由丝袜互动组件管理的整张网格，以保留拉扯和撕裂效果。官方的 `W_Silkstockings_01` 属于这种情况，`W_Silkstockings_02` 则已配置可染区。
+每个可染槽都要使用**材质实例**。已有服饰可以保留原配置。只需为想开放染色的槽添加配置。
+
+**不透明和遮罩布料**
+
+- 在 SDK 的 `Content/Art/Meshes/Actor/F_Materials/` 下，用 `M_BuLiao` 或 `M_Build` 创建实例，换上自己的贴图。`M_Cloth_Char` 目前未随 SDK 提供。
+- 保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。染色时游戏切换到同族染色母材质，按参数名复制贴图和数值。请保持静态开关的默认值，避免切换后外观变化。
+
+**半透明纱袖、花边和普通丝袜**
+
+需要游戏和 SDK 都支持 `Parent = Translucent`。如果 SDK 的 `Parent` 下拉框里没有这一项，请更新 SDK 并重新编译后打开编辑器。面向旧版游戏发布时，请保留原材质和原登记方式，避免引用旧版没有的半透明染色母材质。
+
+1. 在 SDK 的 `Content/Configs/CharacterCreator/Ext/Materials/` 下找到 `M_GarmentDye_Translucent`，在自己 Mod 的目录中创建它的材质实例，赋给要染的半透明槽。仅把普通布料实例的混合模式改为半透明，缺少所需的染色参数。
+2. 将带 Alpha 的底图填入 `BaseColorTexture`，用 `Opacity` 调整整体不透明度（默认 0.5）。最终不透明度为底图 Alpha 乘以 `Opacity`，限制在 0～1。染色只改 RGB，保留透明度。没有透明度变化的底图可用全白 Alpha。
+3. 在该网格原有的 `MaterialSlots` 数组中添加下面这一项，把 `Sheer_Lace` 换成实际槽名。`DyeMaterial` 留空。示例用独立的 `Trim` 区给整槽染色，分区染色仍按下方的遮罩规则配置。
+
+```json
+{ "MaterialSlotName": "Sheer_Lace", "bDyeable": true, "Parent": "Translucent", "SlotIdR": "Trim", "DisplayNameKeyR": "CE_Dye_Trim", "RefLumR": 0.35 }
+```
+
+衣身和花边可以使用不同的 `Parent`。希望花边保留原色时，省略花边槽即可。半透明染色槽不参与长度裁剪和拉扯，其他槽仍按原配置处理。由丝袜互动组件管理的网格（如 `W_Silkstockings_01`）整件跳过染色，以保留拉扯和撕裂。普通丝袜（如 `W_Silkstockings_02`）可以按各槽材质登记。
 
 **4. 遮罩**
 
 - 和这个槽的底色贴图**用同一套 UV**。红、绿、蓝三个通道各画一个可染区：白 = 染，黑 = 不染，不用的通道全黑。只有一个区时可以不做遮罩（见上表 `Mask`）。
+- 半透明槽的 `Mask` 用 RGB 分区，遮罩 Alpha 控制染色强度。要全强度染色，遮罩 Alpha 保持全白。面料的透明度由 `BaseColorTexture` 的 Alpha 和 `Opacity` 决定。
 - 导入后压缩设置选 **Masks**，**关掉 sRGB**（和官方遮罩一致）。
 - 可染区的底色贴图要保留明暗和纹理，颜色会被替换；底色画成偏中性的浅色，染出来更接近选的颜色。
 
@@ -424,6 +438,7 @@ UE.UModEventBus.RegisterModEvent("OnNewGameStarted", function() UnlockAll() end)
 
 - 列表里没有这件，或显示「此衣件暂不支持染色」时，核对 `SkeletalMesh` 路径、`bDyeable` 和可染区 ID，并确认网格是否由丝袜互动组件管理。可在日志里搜 `ApplyModConfigFromJson`。
 - 可染区变灰或不变色时，检查门派锁和所有共用该区 ID 的材质槽。只要其中一个槽不兼容，整个区就可能变灰。核对槽名、材质实例、混合模式和遮罩路径，日志里可搜 `染色母材质`、`原材质不是材质实例`、`混合模式不同`。
+- 测半透明时，先观察能透过纱料看到的图案，再切换深浅两种颜色并重置。透出的图案和透明边缘应保持一致，重置后恢复原色。
 
 停用 Mod 后这件衣服本身就没了，存档里记的染色不起作用，也不会报错。
 
@@ -455,7 +470,7 @@ UE.UModEventBus.RegisterModEvent("OnNewGameStarted", function() UnlockAll() end)
 - [ ] `Main.lua` 把每件服饰按正确槽位加进了清单
 - [ ] 已配解锁：势力等级 / 科技（合并模式）或 Lua 直接解锁
 - [ ] （可选）分堂限制每件一行
-- [ ] （可选）要能染色：`ModInfo.json` 加了 `CreatorGarmentDye`，男女网格各登记一行，可染槽是 `M_BuLiao` / `M_Build` 的材质实例（第 6.5 节）
+- [ ] （可选）`ModInfo.json` 已登记 `CreatorGarmentDye`，每张网格一行。各可染槽的材质实例与 `Parent` 对应，半透明染色槽使用 `M_GarmentDye_Translucent` 实例（第 6.5 节）
 - [ ] 进游戏：对应分堂的列表里能看到 → 已解锁可选 → 保存后弟子外观正确 → 其他分堂按限制看不到 →（登记了染色的）「染色·裁剪」里能选色、保存后弟子身上颜色一致
 
 ---

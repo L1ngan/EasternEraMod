@@ -519,9 +519,15 @@ The character customizer layers apparel by the **class** of the appearance asset
 
 **Garment dyeing** (added 2026-11-20). To let players use **Dye & Trim** in the character creator or sect apparel screen, register one row per mesh. In JSON, set `ConfigType` to `CreatorGarmentDye` and `StructName` to `/Script/EastRimWorld.CreatorGarmentDyeRow`. List the dyeable slots in `MaterialSlots` and assign a dye zone to each mask channel you use. To dye a whole slot one color, define only the R zone and omit `Mask`.
 
-- For standard dyeing, use a material instance of `M_BuLiao` or `M_Build`. Set `Parent` to `BuLiao` or `Build`, respectively, and leave `DyeMaterial` empty. Keep the default `Masked` blend mode. `Opaque` also works.
-- Standard dyeing skips `Translucent` slots. If a dress has separate slots for a dyeable bodice and sheer sleeves, list only the bodice. The sleeves keep their original material.
+- Existing garments need no changes. For a material instance of `M_BuLiao` or `M_Build`, set `Parent` to `BuLiao` or `Build`, respectively, and leave `DyeMaterial` empty. Keep the default `Masked` blend mode. `Opaque` also works.
+- **Translucent dyeing** requires both a game build and an SDK that support `Parent = Translucent`. Create an instance of `Content/Configs/CharacterCreator/Ext/Materials/M_GarmentDye_Translucent` in your mod and assign it to the sheer fabric slot. Set `BaseColorTexture` to your fabric texture. Its alpha multiplied by `Opacity` (default 0.5) controls opacity. Dyeing changes only RGB. Changing the blend mode of an ordinary material alone cannot enable dyeing. For older game builds, keep the original materials and configuration so your mod has no dependency on the new parent material.
+- For multiple zones, specify the mask texture in the slot's `Mask` field. RGB defines the zones. Mask alpha controls dye strength. Use white in the alpha channel for full strength.
+- Add the example below to the mesh's `MaterialSlots`, replace the slot name, and leave `DyeMaterial` empty. Translucent dye slots support a single color or separate RGB mask zones. They skip length trimming and pulling. Unlisted slots and other material families keep their existing behavior.
 - Custom stockings follow the same rules. To preserve pulling and tearing effects, the game skips the entire mesh when the stocking interaction component manages it.
+
+```json
+{ "MaterialSlotName": "Sheer_Lace", "bDyeable": true, "Parent": "Translucent", "SlotIdR": "Trim", "DisplayNameKeyR": "CE_Dye_Trim", "RefLumR": 0.35 }
+```
 
 See [section 6.5 of the Sect Apparel Mod Guide](./SectApparelModGuide_CN.md) (Chinese) for fields, masks, and JSON examples.
 
@@ -901,7 +907,7 @@ L.SetCharacterGarmentLength(Character, garmentId, UE.ECEGarmentLengthAxis.Hem, "
 - Only what you set is stored: zones, length axes and parts you did not set follow the lower layer (the dye and length set by the sect uniform). What you set on a garment takes priority over the sect uniform.
 - Length can only be set while the garment is worn (tiers are measured from the mesh on the character); dye and parts can be set while it is not worn and apply when it is put on.
 - Parts only expose the on/off toggle; the length that official parts carry is not exposed, and a lower layer's setting is kept. The official surface presets are not exposed.
-- Your garment needs a row in the dye table `CreatorGarmentDye` (see "Garment dyeing" at the end of 4.9) to have dye zones and length tiers; length tiers are computed from the skeleton and mesh, and the length table does not accept mod rows.
+- Register the garment in `CreatorGarmentDye` first (see “Garment dyeing” in 4.9). Length tiers also depend on the skeleton, mesh, and trimming material. The length table does not accept mod rows. Garments with only `Translucent` dye slots have no length tiers.
 - `source` in the getters is the same as for the extended appearance: `Mod`, `Uniform` (sect uniform), `Self` (set by the protagonist), `None`.
 - After calling these write functions on the studio's target disciple, the stand-in updates too.
 
