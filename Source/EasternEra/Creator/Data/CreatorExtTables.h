@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-// SDK 精简版：只保留 Mod 往游戏表里加行要用的类型（ModInfo.json 的 ConfigType = CreatorGarmentDye / CreatorFacePatterns / CreatorFaceAnchors），
+// SDK 精简版：只保留 Mod 往游戏表里加行要用的类型（ModInfo.json 的 ConfigType = CreatorGarmentDye / CreatorGarmentParts / CreatorFacePatterns / CreatorFaceAnchors），
 // 让 StructName "/Script/EastRimWorld.CreatorGarmentDyeRow" 等在 SDK 里能解析（打包校验、在编辑器里建表）。字段与游戏版逐一对应。
 
 #include "CoreMinimal.h"
@@ -54,6 +54,35 @@ struct EASTRIMWORLD_API FCreatorGarmentDyeRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName EquipSlotId;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText DisplayName;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FCreatorGarmentMaterialSlot> MaterialSlots;
+};
+
+// 服饰部件显隐（CreatorGarmentParts）：Lengths 只保留结构兼容，Mod 留空；LODIndex 固定 0。
+USTRUCT(BlueprintType)
+struct EASTRIMWORLD_API FCreatorPartLength
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName LengthId;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName DisplayNameKey;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName MaterialSlotName;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Mask;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName MaskParameter;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName ScalarParameter;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ScalarValue = 0.f;
+	// 非负值表示切段模式；该段也须登记在本部件 MaterialSections 内，固定 LOD 0。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MaterialSection = INDEX_NONE;
+};
+
+USTRUCT(BlueprintType)
+struct EASTRIMWORLD_API FCreatorGarmentPartRow : public FTableRowBase
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName GarmentId;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName PartId;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName DisplayNameKey;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<int32> MaterialSections;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly) int32 LODIndex = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bDefaultEnabled = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FCreatorPartLength> Lengths;
 };
 
 // ---- 花钿 / 面靥（ConfigType = CreatorFacePatterns / CreatorFaceAnchors）----

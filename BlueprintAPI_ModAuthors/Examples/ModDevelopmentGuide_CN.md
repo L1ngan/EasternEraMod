@@ -517,6 +517,8 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 
 **服饰染色**（2026-11-20 新增）：捏人和宗门时装的「染色·裁剪」页只认登记过的网格。Mod 的衣服要能染色，用 JSON 往染色表加行：`ConfigType` 填 `CreatorGarmentDye`，`StructName` 填 `/Script/EastRimWorld.CreatorGarmentDyeRow`，每个网格一行，写明哪些材质槽可染、遮罩三个通道各是哪个可染区。字段说明、材质和遮罩要求见《宗门时装 Mod 制作指南》第 6.5 节。
 
+**服饰部件显隐**（2026-12-28）。在 `CreatorGarmentDye` 登记网格后，用 `CreatorGarmentParts` 新增开关，行结构为 `/Script/EastRimWorld.CreatorGarmentPartRow`。玩家可在「裁剪 → 部件」操作。分段要求、默认隐藏、Lua 示例见[服饰部件显隐指南](./GarmentPartsModGuide_CN.md)。
+
 ### 4.10 捏脸：体型、脸型、发型、颜色
 
 > 2026 年 11 月新增，需要包含该接口的游戏版本。

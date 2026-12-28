@@ -120,6 +120,8 @@ enum class EModConfigType : uint8
 	CreatorFaceAnchors,
 	//发型登记（StructName 填 /Script/EastRimWorld.ModHairstyleRegistration；行名随意，SlotId 填发型槽、Hairstyle 填 Mod 包里的发型数据资产，登记后 GetCharacterHairstyles 会列出它）
 	CharacterHairstyles,
+	//服饰部件显隐：每行一个开关，按衣件 ID 绑定 LOD 0 区段，只允许新增部件。
+	CreatorGarmentParts,
 };
 
 //Mod资产类型

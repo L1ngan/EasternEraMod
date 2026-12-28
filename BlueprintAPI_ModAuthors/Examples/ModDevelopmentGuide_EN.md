@@ -519,6 +519,8 @@ The character customizer layers apparel by the **class** of the appearance asset
 
 **Garment dyeing** (added 2026-11-20): the "Dye & Trim" page of the character creator and the sect apparel UI only works on registered meshes. To make a mod garment dyeable, add rows to the dye table with JSON: `ConfigType` = `CreatorGarmentDye`, `StructName` = `/Script/EastRimWorld.CreatorGarmentDyeRow`, one row per mesh, listing which material slots can be dyed and which dye zone each mask channel is. Fields and the material and mask requirements are described in section 6.5 of the Sect Apparel Mod Guide (`SectApparelModGuide_CN.md`, Chinese).
 
+**Garment parts** (2026-12-28). Register the mesh in `CreatorGarmentDye`, then add `CreatorGarmentParts` rows using `/Script/EastRimWorld.CreatorGarmentPartRow`. Each toggle controls one or more LOD 0 sections. You can leave `MaterialSlots` empty for visibility alone. See the [garment parts guide](./GarmentPartsModGuide_CN.md) (Chinese) for JSON and Lua examples.
+
 ### 4.10 Customization: body, face, hair, colors
 
 > Added in November 2026; requires a game version that includes this API.
