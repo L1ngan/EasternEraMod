@@ -517,7 +517,13 @@ The character customizer layers apparel by the **class** of the appearance asset
 - Since 2026-11 the `ArmorType` written in a mod apparel row takes effect (it used to be dropped and inherited from `TemplateID`); leave it out to keep the template's slot. When the slot differs from the template's, the male/female appearance assets are not inherited from the template: only the ones you write are used (female-only items show nothing on male characters in that layer).
 - Layer selection in the sect apparel UI comes later; until then dress layers with the functions in this section.
 
-**Garment dyeing** (added 2026-11-20): the "Dye & Trim" page of the character creator and the sect apparel UI only works on registered meshes. To make a mod garment dyeable, add rows to the dye table with JSON: `ConfigType` = `CreatorGarmentDye`, `StructName` = `/Script/EastRimWorld.CreatorGarmentDyeRow`, one row per mesh, listing which material slots can be dyed and which dye zone each mask channel is. Fields and the material and mask requirements are described in section 6.5 of the Sect Apparel Mod Guide (`SectApparelModGuide_CN.md`, Chinese).
+**Garment dyeing** (added 2026-11-20). To let players use **Dye & Trim** in the character creator or sect apparel screen, register one row per mesh. In JSON, set `ConfigType` to `CreatorGarmentDye` and `StructName` to `/Script/EastRimWorld.CreatorGarmentDyeRow`. List the dyeable slots in `MaterialSlots` and assign a dye zone to each mask channel you use. To dye a whole slot one color, define only the R zone and omit `Mask`.
+
+- For standard dyeing, use a material instance of `M_BuLiao` or `M_Build`. Set `Parent` to `BuLiao` or `Build`, respectively, and leave `DyeMaterial` empty. Keep the default `Masked` blend mode. `Opaque` also works.
+- Standard dyeing skips `Translucent` slots. If a dress has separate slots for a dyeable bodice and sheer sleeves, list only the bodice. The sleeves keep their original material.
+- Custom stockings follow the same rules. To preserve pulling and tearing effects, the game skips the entire mesh when the stocking interaction component manages it.
+
+See [section 6.5 of the Sect Apparel Mod Guide](./SectApparelModGuide_CN.md) (Chinese) for fields, masks, and JSON examples.
 
 **Garment parts** (2026-12-28). Register the mesh in `CreatorGarmentDye`, then add `CreatorGarmentParts` rows using `/Script/EastRimWorld.CreatorGarmentPartRow`. Each toggle controls one or more LOD 0 sections. You can leave `MaterialSlots` empty for visibility alone. See the [garment parts guide](./GarmentPartsModGuide_CN.md) (Chinese) for JSON and Lua examples.
 

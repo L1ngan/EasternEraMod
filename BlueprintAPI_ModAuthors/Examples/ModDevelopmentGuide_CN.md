@@ -515,7 +515,13 @@ local ids, currentId = UE.UModLuaLibrary.GetCharacterCustomizationIds(Character)
 - 2026-11 起 Mod 服饰行里写的 `ArmorType` 生效（以前合并时被丢掉、只能继承 `TemplateID` 模板的槽）；不写沿用模板。槽位和模板不同时，男女外观资产不继承模板，只用你写的（只写女款，男角色在这一层就不显示）。
 - 宗门服饰界面的分层选择会晚于接口提供；在那之前用本节接口按层给弟子穿戴。
 
-**服饰染色**（2026-11-20 新增）：捏人和宗门时装的「染色·裁剪」页只认登记过的网格。Mod 的衣服要能染色，用 JSON 往染色表加行：`ConfigType` 填 `CreatorGarmentDye`，`StructName` 填 `/Script/EastRimWorld.CreatorGarmentDyeRow`，每个网格一行，写明哪些材质槽可染、遮罩三个通道各是哪个可染区。字段说明、材质和遮罩要求见《宗门时装 Mod 制作指南》第 6.5 节。
+**服饰染色**（2026-11-20 新增）。要让玩家在捏人或宗门时装的「染色·裁剪」页调色，请为每个网格登记一行。JSON 中 `ConfigType` 填 `CreatorGarmentDye`，`StructName` 填 `/Script/EastRimWorld.CreatorGarmentDyeRow`。在 `MaterialSlots` 中列出可染槽，并指定遮罩各通道对应的可染区。整槽染同一种颜色时，只填 R 区即可，`Mask` 留空。
+
+- 标准染色使用 `M_BuLiao` 或 `M_Build` 的材质实例，`Parent` 分别填 `BuLiao` 或 `Build`，`DyeMaterial` 留空。保留默认的 `Masked`（遮罩）即可，也支持 `Opaque`（不透明）。
+- `Translucent`（半透明）槽不支持标准染色。衣身和纱袖分槽时，只登记可染的衣身槽，半透明纱袖保留原材质。
+- 普通自制丝袜可以按相同规则登记。游戏会跳过由丝袜互动组件管理的整张网格，以保留拉扯和撕裂效果。
+
+字段、遮罩和 JSON 示例见[《宗门时装 Mod 制作指南》第 6.5 节](./SectApparelModGuide_CN.md)。
 
 **服饰部件显隐**（2026-12-28）。在 `CreatorGarmentDye` 登记网格后，用 `CreatorGarmentParts` 新增开关，行结构为 `/Script/EastRimWorld.CreatorGarmentPartRow`。玩家可在「裁剪 → 部件」操作。分段要求、默认隐藏、Lua 示例见[服饰部件显隐指南](./GarmentPartsModGuide_CN.md)。
 
