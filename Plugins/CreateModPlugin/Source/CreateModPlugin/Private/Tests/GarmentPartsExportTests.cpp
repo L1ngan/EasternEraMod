@@ -20,9 +20,9 @@ bool FGarmentPartsExportTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("SDK garment part row"), Row)) { return false; }
 	UDataTable* Table = NewObject<UDataTable>();
 	Table->RowStruct = Row;
-	const FString Source = TEXT(R"([{"Name":"QingLan_Robe_F_LeftSleeve","GarmentId":"QingLan_Robe_F","PartId":"Sleeve_L","DisplayNameKey":"None","MaterialSections":[1],"LODIndex":0,"bDefaultEnabled":true,"Lengths":[]},{"Name":"QingLan_Robe_F_RightSleeve","GarmentId":"QingLan_Robe_F","PartId":"Sleeve_R","DisplayNameKey":"None","MaterialSections":[2],"LODIndex":0,"bDefaultEnabled":true,"Lengths":[]},{"Name":"QingLan_Robe_F_Belt","GarmentId":"QingLan_Robe_F","PartId":"Belt","DisplayNameKey":"CE_Part_JiangHu_ShangYi_1","MaterialSections":[3],"LODIndex":0,"bDefaultEnabled":false,"Lengths":[]}])");
+	const FString Source = TEXT(R"([{"Name":"QingLan_Robe_F_LeftSleeve","GarmentId":"QingLan_Robe_F","PartId":"Sleeve_L","DisplayNameKey":"None","MaterialSections":[1],"LODIndex":0,"bDefaultEnabled":true,"Lengths":[]},{"Name":"QingLan_Robe_F_RightSleeve","GarmentId":"QingLan_Robe_F","PartId":"Sleeve_R","DisplayNameKey":"None","MaterialSections":[2],"LODIndex":0,"bDefaultEnabled":true,"Lengths":[]},{"Name":"QingLan_Robe_F_Belt","GarmentId":"QingLan_Robe_F","PartId":"Belt","DisplayNameKey":"CE_Part_JiangHu_ShangYi_1","MaterialSections":[3],"LODIndex":0,"bDefaultEnabled":false,"Lengths":[]},{"Name":"QingLan_Stockings_Heels","GarmentId":"QingLan_Stockings","PartId":"HighHeels","DisplayNameKey":"None","MaterialSections":[1,2],"LODIndex":0,"bDefaultEnabled":false,"Lengths":[],"bControlsShoePose":true}])");
 	for (const FString& Error : Table->CreateTableFromJSONString(Source)) { AddError(Error); }
-	if (!TestEqual(TEXT("Part count"), Table->GetRowMap().Num(), 3)) { return false; }
+	if (!TestEqual(TEXT("Part count"), Table->GetRowMap().Num(), 4)) { return false; }
 	UModInformationAsset* Mod = NewObject<UModInformationAsset>();
 	FModConfig& Config = Mod->DataTables.AddDefaulted_GetRef();
 	Config.ModConfigType = EModConfigType::CreatorGarmentParts;
@@ -44,12 +44,17 @@ bool FGarmentPartsExportTest::RunTest(const FString& Parameters)
 			const TSharedPtr<FJsonObject>* Rows = nullptr;
 			const TSharedPtr<FJsonObject>* Belt = nullptr;
 			const TSharedPtr<FJsonObject>* Sleeve = nullptr;
-			if (TestTrue(TEXT("Exported rows"), Json->TryGetObjectField(TEXT("Rows"), Rows) && (*Rows)->TryGetObjectField(TEXT("QingLan_Robe_F_Belt"), Belt) && (*Rows)->TryGetObjectField(TEXT("QingLan_Robe_F_LeftSleeve"), Sleeve)))
+			const TSharedPtr<FJsonObject>* Heels = nullptr;
+			if (TestTrue(TEXT("Exported rows"), Json->TryGetObjectField(TEXT("Rows"), Rows) && (*Rows)->TryGetObjectField(TEXT("QingLan_Robe_F_Belt"), Belt) && (*Rows)->TryGetObjectField(TEXT("QingLan_Robe_F_LeftSleeve"), Sleeve) && (*Rows)->TryGetObjectField(TEXT("QingLan_Stockings_Heels"), Heels)))
 			{
 				bool bVisible = true;
 				TestTrue(TEXT("Belt starts hidden"), (*Belt)->TryGetBoolField(TEXT("bDefaultEnabled"), bVisible) && !bVisible);
 				TestTrue(TEXT("Sleeve starts visible"), (*Sleeve)->TryGetBoolField(TEXT("bDefaultEnabled"), bVisible) && bVisible);
+				bool bControlsPose = false;
+				TestTrue(TEXT("Heel part drives shoe pose"), (*Heels)->TryGetBoolField(TEXT("bControlsShoePose"), bControlsPose) && bControlsPose);
+				TestTrue(TEXT("Old rows do not affect shoe pose"), (*Sleeve)->TryGetBoolField(TEXT("bControlsShoePose"), bControlsPose) && !bControlsPose);
 				const TArray<TSharedPtr<FJsonValue>>* Sections = nullptr;
+				TestTrue(TEXT("Both shoe sections"), (*Heels)->TryGetArrayField(TEXT("materialSections"), Sections) && Sections->Num() == 2 && (*Sections)[0]->AsNumber() == 1.0 && (*Sections)[1]->AsNumber() == 2.0);
 				TestTrue(TEXT("Belt section"), (*Belt)->TryGetArrayField(TEXT("materialSections"), Sections) && Sections->Num() == 1 && (*Sections)[0]->AsNumber() == 3.0);
 			}
 		}

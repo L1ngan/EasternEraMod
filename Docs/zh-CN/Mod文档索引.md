@@ -7,7 +7,7 @@
 | [ModGameplayTags标签配置.md](./ModGameplayTags标签配置.md) | **策划 / TA / 程序** | `IncludeGameplayTags`、`{ModId}GameplayTags.ini`、Tag 管理器 Source、重启 UE、打包拷贝 |
 | [ModLua脚本说明.md](./ModLua脚本说明.md) | **脚本 / 程序** | `Main.lua` 入口、**UnLua 绑定蓝图**（`UnLuaInterface` / `GetModuleName`）、`UE.UModLuaLibrary.ModLog`、附加 Lua 与 **`AdditionalAssets`** |
 | [模型导入与骨骼匹配说明.md](./模型导入与骨骼匹配说明.md) | **美术 / TA / 会绑骨的程序** | FBX 导入、`USkeleton` 与网格关系、**主角必须用 Mannequin 骨架**、动物/怪物独立骨架、重定向与自检、模型类常见问题 |
-| [服饰部件显隐指南](../../BlueprintAPI_ModAuthors/Examples/GarmentPartsModGuide_CN.md) | 服饰作者、美术、脚本作者 | 独立袖子、腰带等区段的登记、默认显隐、Lua 开关与排错 |
+| [服饰部件显隐指南](../../BlueprintAPI_ModAuthors/Examples/GarmentPartsModGuide_CN.md) | 服饰作者、美术、脚本作者 | 袖子、腰带的独立开关，鞋袜共用模型时的高跟鞋显隐与踮脚联动，Lua 控制和排错 |
 | [Mod数据表与骨骼网格字段说明.md](./Mod数据表与骨骼网格字段说明.md) | **策划 / 填表 / 技术策划** | `FModAnimalData`、`FModBuildData`、`FModHumanData` 等与网格、动画相关的字段含义；与骨架资源的对应关系；填表时注意点 |
 | [Mod编辑器与打包说明.md](./Mod编辑器与打包说明.md) | **发布 / 集成** | Create Mod Plugin：创建 Mod、Cook、打 Pak、输出位置；与 `Plugins/CreateModPlugin/README.md` 的配合 |
 | [Mod测试说明.md](./Mod测试说明.md) | **测试 / QA** | 打包导出目录（`Mods/<ModId>/`）、拷贝到游戏 `Content\Mods` 的路径、无 `Mods` 文件夹时如何新建 |

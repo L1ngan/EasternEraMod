@@ -328,6 +328,8 @@ UE.UModEventBus.RegisterModEvent("OnNewGameStarted", function() UnlockAll() end)
 
 **这三个字段要 2026-11-17 之后更新的游戏版本才生效，更早的游戏版本里填了也不起作用。**
 
+**高跟鞋和丝袜共用一个模型时**，把整件做成 `BP_CDA_Apparel_Feet`，丝袜与鞋子使用独立材质槽。衣件表的 `EquipSlotId` 填 `Feet`。在 `CreatorGarmentParts` 里把鞋子的区段合成一个部件，勾选 `bControlsShoePose`。打开时使用上面的三项参数，关闭时保留丝袜，取消抬高和踮脚，同时跳过鞋底自动计算。游戏和 SDK 都需要支持该字段。完整配置见[服饰部件显隐指南第 4.2 节](./GarmentPartsModGuide_CN.md)。
+
 ### 6.4 多层服饰（内衣、袜、外裤叠穿）
 
 > 2026-11 新增，测试中。规则、槽与外观资产类的对应表见开发指南 4.9「多层服饰」。

@@ -83,6 +83,8 @@ struct EASTRIMWORLD_API FCreatorGarmentPartRow : public FTableRowBase
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly) int32 LODIndex = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bDefaultEnabled = true;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FCreatorPartLength> Lengths;
+	// 只用于 Feet。鞋部件隐藏时同时取消根骨抬高、脚掌下压和脚趾上翘，丝袜等其他区段照常显示。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DataTableImportOptional)) bool bControlsShoePose = false;
 };
 
 // ---- 花钿 / 面靥（ConfigType = CreatorFacePatterns / CreatorFaceAnchors）----
