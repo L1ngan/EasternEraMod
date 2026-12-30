@@ -142,6 +142,10 @@ struct EASTRIMWORLD_API FCreatorGarmentPartRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FCreatorPartLength> Lengths;
 	// 只用于 Feet。鞋部件隐藏时同时取消根骨抬高、脚掌下压和脚趾上翘，丝袜等其他区段照常显示。
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DataTableImportOptional)) bool bControlsShoePose = false;
+	// 0 保留原来的区段显隐。1～32 为顶点色 R 字节编号，编号 0 的面始终保留。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DataTableImportOptional, ClampMin = "0", ClampMax = "32")) int32 VertexPartId = 0;
+	// 该编号实际覆盖的材质槽，同一槽允许多个编号，顶点模式留空 MaterialSections。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DataTableImportOptional)) TArray<FName> VertexMaterialSlots;
 };
 
 // ---- 花钿 / 面靥（ConfigType = CreatorFacePatterns / CreatorFaceAnchors）----

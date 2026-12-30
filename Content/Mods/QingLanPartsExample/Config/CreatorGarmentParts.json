@@ -1,0 +1,490 @@
+{
+	"StructName": "/Script/EastRimWorld.CreatorGarmentPartRow",
+	"Rows":
+	{
+		"QLP_M_01_Sleeve_L":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Sleeve_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 1,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_02_Sleeve_R":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Sleeve_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 2,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_03_Cuff_L":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Cuff_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 3,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_04_Cuff_R":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Cuff_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 4,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_05_Belt":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Belt",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 5,
+			"vertexMaterialSlots": [
+				"Cloth",
+				"Metal"
+			]
+		},
+		"QLP_M_06_Pendant":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Pendant",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 6,
+			"vertexMaterialSlots": [
+				"Jade",
+				"Metal"
+			]
+		},
+		"QLP_M_07_CollarTrim":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "CollarTrim",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 7,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_08_Clasp":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Clasp",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 8,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_M_09_Shoulder_L":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Shoulder_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 9,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_M_10_Shoulder_R":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Shoulder_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 10,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_M_11_Skirt_L":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Skirt_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 11,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_12_Skirt_R":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Skirt_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 12,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_13_Ribbon_L":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Ribbon_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 13,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_14_Ribbon_R":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "Ribbon_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 14,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_15_HemTrim":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "HemTrim",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 15,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_M_16_FrontPanel":
+		{
+			"garmentId": "QLP_Robe_M",
+			"partId": "FrontPanel",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 16,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_01_Sleeve_L":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Sleeve_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 1,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_02_Sleeve_R":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Sleeve_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 2,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_03_Cuff_L":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Cuff_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 3,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_04_Cuff_R":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Cuff_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 4,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_05_Belt":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Belt",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 5,
+			"vertexMaterialSlots": [
+				"Cloth",
+				"Metal"
+			]
+		},
+		"QLP_F_06_Pendant":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Pendant",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 6,
+			"vertexMaterialSlots": [
+				"Jade",
+				"Metal"
+			]
+		},
+		"QLP_F_07_CollarTrim":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "CollarTrim",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 7,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_08_Clasp":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Clasp",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 8,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_F_09_Shoulder_L":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Shoulder_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 9,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_F_10_Shoulder_R":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Shoulder_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 10,
+			"vertexMaterialSlots": [
+				"Metal"
+			]
+		},
+		"QLP_F_11_Skirt_L":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Skirt_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 11,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_12_Skirt_R":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Skirt_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 12,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_13_Ribbon_L":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Ribbon_L",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 13,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_14_Ribbon_R":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "Ribbon_R",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 14,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_15_HemTrim":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "HemTrim",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 15,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		},
+		"QLP_F_16_FrontPanel":
+		{
+			"garmentId": "QLP_Robe_F",
+			"partId": "FrontPanel",
+			"displayNameKey": "None",
+			"materialSections": [],
+			"lODIndex": 0,
+			"bDefaultEnabled": true,
+			"lengths": [],
+			"bControlsShoePose": false,
+			"vertexPartId": 16,
+			"vertexMaterialSlots": [
+				"Cloth"
+			]
+		}
+	}
+}

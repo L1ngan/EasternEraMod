@@ -1,0 +1,18 @@
+﻿顶点 R 字节,PartId,中文,VertexMaterialSlots,掩码分量,隐藏时的位值
+0,,衣身、内袖、底裙（常显）,Cloth,,0
+1,Sleeve_L,左外袖,Cloth,R,1
+2,Sleeve_R,右外袖,Cloth,R,2
+3,Cuff_L,左内袖口镶边,Cloth,R,4
+4,Cuff_R,右内袖口镶边,Cloth,R,8
+5,Belt,布带和金属腰扣,Cloth Metal,R,16
+6,Pendant,玉佩和金属挂环,Jade Metal,R,32
+7,CollarTrim,交领滚边,Cloth,R,64
+8,Clasp,领扣,Metal,R,128
+9,Shoulder_L,左护肩,Metal,G,1
+10,Shoulder_R,右护肩,Metal,G,2
+11,Skirt_L,左外裙片,Cloth,G,4
+12,Skirt_R,右外裙片,Cloth,G,8
+13,Ribbon_L,左侧缝飘带,Cloth,G,16
+14,Ribbon_R,右侧缝飘带,Cloth,G,32
+15,HemTrim,底裙下摆绣边,Cloth,G,64
+16,FrontPanel,正面垂片,Cloth,G,128

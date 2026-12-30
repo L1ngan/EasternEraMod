@@ -1,0 +1,50 @@
+{
+	"StructName": "/Script/CreateModPlugin.ModForceLevelInfo",
+	"Rows":
+	{
+		"Force_Level_1":
+		{
+			"forceLevel": 1,
+			"forceLevelName": "",
+			"levelUpConditionIds": [],
+			"unlockContentIds": [
+				"QLP_Unlock"
+			],
+			"levelReputation": 100,
+			"numberOfSubclasses": 2,
+			"forceMaxCharacterNum": 0,
+			"maxBattleDiscipleNum": 12,
+			"numberOfSubclassesMembers": [],
+			"numberOfSubclassesFeature": 2,
+			"subclassesFeatureIds": [],
+			"purposeNum": 0,
+			"numberOfStations": 1,
+			"numberOfTowns": 1,
+			"numberOfResourcePoints": 2,
+			"tradeMarkup": 0,
+			"speedOfTrade": 0,
+			"feudalOfficialUnlockBuilding": [],
+			"chamberOfCommerceUnlockBuilding": [],
+			"masterSalary": 0,
+			"subMasterSalary": 0,
+			"coreCharacterSalary": 0,
+			"marginalCharacterSalary": 0,
+			"factionUnlockBuilding": [],
+			"sectUnlockBuilding": [],
+			"homotropyFavorability": 0,
+			"differentTendenciesFavorability": 0,
+			"canForceOperation": [],
+			"maxGrowScore": 999999,
+			"addGrowScore": 0,
+			"nPCConstructionTimes": [],
+			"unlockDogfaceIds": [],
+			"unlockStrategicAbility": [],
+			"unlockTowerDefense": [],
+			"battleBuffGroup": [],
+			"addMainPlaceStationedNum": 0,
+			"recruitRate": 0,
+			"templateId": "None",
+			"iD": "Force_Level_1"
+		}
+	}
+}
